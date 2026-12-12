@@ -55,6 +55,7 @@ input:focus,button:focus-visible{outline:3px solid var(--banana);outline-offset:
 #vrNote{font-size:13px;color:#b9cfb0;margin:8px 0 0}
 .small2{font-size:14px;color:#cfe3c4;margin:12px 0 0}
 #micBtn{margin-top:12px;border:2px solid #2f6b3d;border-radius:12px;background:#0b1f12;color:var(--ink);font-weight:800;padding:8px 14px;min-height:44px;cursor:pointer}#micBtn[aria-pressed=true]{border-color:var(--banana);color:var(--banana)}
+label.furRow{display:inline-flex;align-items:center;gap:10px;margin:12px 0 0 10px;font-weight:800;color:var(--ink)}#furPick{width:52px;height:44px;border:2px solid #2f6b3d;border-radius:12px;background:#0b1f12;padding:2px;cursor:pointer}
 #mpBox h2{font:400 22px/1.1 'Lilita One',Nunito,sans-serif;color:var(--banana);margin:16px 0 4px}.mprow{display:flex;gap:8px;flex-wrap:wrap}.mprow button,#voiceBtn{border:0;border-radius:12px;min-height:44px;padding:8px 14px;font-weight:800;cursor:pointer;background:var(--banana);color:#3a2600}#joinCode{flex:1 1 110px;min-height:44px;border-radius:12px;border:2px solid #2f6b3d;background:#0b1f12;color:#fff;font:800 18px ui-monospace,monospace;padding:0 10px;text-transform:uppercase}#joinBtn:disabled{opacity:.5}#voiceBtn{margin-top:8px;background:#0b1f12;color:var(--ink);border:2px solid #2f6b3d}
 #albumBox h2{font:400 22px/1.1 'Lilita One',Nunito,sans-serif;color:var(--banana);margin:16px 0 4px}
 #albumList{display:flex;gap:10px;overflow-x:auto;scroll-snap-type:x mandatory;padding:6px 0 4px}
@@ -81,11 +82,12 @@ details ul{padding-left:18px;margin:6px 0}
       <button id="deskBtn" type="button">Play on screen</button>
     </div>
     <p id="vrNote">Checking for a VR headset…</p>
-    <p class="small2">Your name, fur color and codes are on the computer at spawn. Hats, game modes and mod tools are inside the Big Tree. On screen: WASD, mouse, Space, E or click to press buttons, C for the camera.</p>
+    <p class="small2">Your name, fur color and codes are on the computer at spawn. Hats, game modes and mod tools are inside the Big Tree. On screen: WASD, mouse, Space (hold it at a rope to climb), E or click to press buttons, C for the camera (G leaves it in the air). Paint your gorilla any color at the color wall by spawn.</p>
     <button id="micBtn" type="button" aria-pressed="false">Mic in videos: OFF</button>
+    <label class="furRow">Fur color <input type="color" id="furPick" value="#3b2a20"></label>
     <div id="mpBox"><h2>Play with friends</h2>
-      <div class="mprow"><button id="hostBtn" type="button">Host a room</button><input id="joinCode" maxlength="10" placeholder="Room code" autocomplete="off" aria-label="Room code"><button id="joinBtn" type="button">Join</button><button id="leaveBtn" type="button" hidden>Leave room</button></div>
-      <p id="mpStatus" class="small2" style="margin-top:6px">One player hosts and shares the 5-letter room code. In VR, use the MULTIPLAYER sign at spawn.</p>
+      <div class="mprow"><button id="randBtn" type="button">Random room</button><button id="hostBtn" type="button">Host a room</button><input id="joinCode" maxlength="10" placeholder="Room code" autocomplete="off" aria-label="Room code"><button id="joinBtn" type="button">Join</button><button id="leaveBtn" type="button" hidden>Leave room</button></div>
+      <p id="mpStatus" class="small2" style="margin-top:6px">Random room puts you in a public room with other players. Or host a private room and share its 5-letter code. In VR, use the MULTIPLAYER sign at spawn.</p>
       <button id="voiceBtn" type="button" aria-pressed="true">Voice chat: ON</button></div>
     <div id="albumBox" hidden><h2>Your photos &amp; videos (<span id="albumCount">0</span>)</h2><p class="small2" style="margin-top:2px">Save them to this device. On a Quest they go to the headset's Downloads folder.</p><div id="albumList"></div></div>
   </div>
@@ -403,6 +405,7 @@ function addButton(panel, x, y, w, h, o) {
 }
 function paintBtn(b) {
   if (!b.tex) return;
+  if (b.draw) { b.draw(b.tex.userData.g); b.tex.needsUpdate = true; return; }
   const { g } = b.tex.userData, locked = b.lock ? b.lock() : '', on = b.on ? b.on() : false, pal = PAL[b.style || 'key'];
   g.fillStyle = locked ? '#33433a' : on ? '#7dff6a' : pal[0]; g.fillRect(0, 0, 256, 100);
   g.fillStyle = locked ? '#93a596' : on ? '#0b2a0b' : pal[1]; g.textAlign = 'center'; g.textBaseline = 'middle';
@@ -422,14 +425,14 @@ function pressAt(p) {
     if (!b.panel.grp.visible) continue;
     tmpD.subVectors(p, b.center);
     const u = tmpD.dot(b.right), v = tmpD.y, n = tmpD.dot(b.normal);
-    if (Math.abs(u) < b.w / 2 + .03 && Math.abs(v) < b.h / 2 + .03 && n > -.07 && n < .16) { press(b); return; }
+    if (Math.abs(u) < b.w / 2 + .03 && Math.abs(v) < b.h / 2 + .03 && n > -.07 && n < .16) { press(b, { u: Math.min(1, Math.max(0, u / b.w + .5)), v: Math.min(1, Math.max(0, v / b.h + .5)) }); return; }
   }
 }
-function press(b) {
+function press(b, uv) {
   pressCd = .45; b.t = .18; beep(660, 880, .08);
   const lock = b.lock ? b.lock() : '';
   if (lock) { announce(b.why ? b.why() : lock === 'OWNER ONLY' ? 'Only the owner can do that' : 'Moderators only'); return; }
-  b.act(b); syncMenu();
+  b.act(b, uv); syncMenu();
 }
 function nearestBot(pred = () => true) {
   const pc = playerFeet(); let best = null, bd = 1e9;
@@ -448,7 +451,7 @@ const PCm = makePanel(0, BZ, 0, GR.jungle);
 const PAGES = { name: 'NAME', color: 'COLOR', code: 'CODE' };
 Object.entries(PAGES).forEach(([id, label], i) => addButton(PCm, -.75 + i * .75, 1.2, .62, .14, { style: 'opt', label, on: () => comp.page === id, act: () => {
   comp.page = id; comp.buf = id === 'name' ? me.name.toUpperCase().slice(0, 12) : ''; comp.focus = id !== 'color';
-  comp.msg = id === 'name' ? 'Type your gorilla name, then press ENTER.' : id === 'code' ? 'Type a badge code or banana code, then press ENTER.' : 'Pick a fur color from the row below.';
+  comp.msg = id === 'name' ? 'Type your gorilla name, then press ENTER.' : id === 'code' ? 'Type a badge code or banana code, then press ENTER.' : 'Pick a fur color below, or use the PAINT YOUR GORILLA wall beside spawn for any color.';
   if (comp.focus && mode === 'desktop') { for (const k in keys) keys[k] = false; announce('Type with your keyboard, ENTER when done'); }
 } }));
 FUR.forEach((c, i) => addButton(PCm, -.9 + i * .36, 1.0, .28, .14, { color: c, act: () => { me.color = c; save(); paintHands(); comp.msg = 'Fur color changed!'; } }));
@@ -838,6 +841,48 @@ ringWall(GR.jungle, 0, 0, R, [0, Math.PI / 2, Math.PI], 0xa9b49a, 0x5f7a3a, 7);
 ringWall(GR.desert, 60, 0, ZR, [Math.PI], 0xf0d2a0, 0xc8a26a, 6);
 ringWall(GR.snow, -60, 0, ZR, [0], 0xb4bcc6, 0xf4f8fc, 7);
 
+// ================= ROPES: grab and climb to escape the lava gorillas =================
+// VR: hold GRIP near a rope and your hand locks on. Pull down to climb, let go to fling yourself.
+// On screen: walk up to a rope and hold SPACE to climb, S to slide down, walk away to let go.
+const ROPES = [];
+{
+  const ropeMat = lam(0xb08850), knotMat = lam(0x8a6a3a), ropeGeo = new THREE.CylinderGeometry(.045, .045, 1, 8), knotGeo = new THREE.SphereGeometry(.075, 8, 6);
+  const beamM = lam(0x6b4a30);
+  function hang(grp, zone, x, z, y1, y0 = .55) {
+    const g = new THREE.Group(); grp.add(g);
+    const r = at(g, ropeGeo, ropeMat, x, (y0 + y1) / 2, z); r.scale.y = y1 - y0;
+    for (let y = y0 + .15; y < y1 - .3; y += .62) at(g, knotGeo, knotMat, x, y, z);
+    at(g, knotGeo, knotMat, x, y0, z).scale.setScalar(1.4);   // a big knot at the bottom to grab
+    ROPES.push({ x, z, y0, y1, zone, g });
+  }
+  // jungle: from the big trees, hanging toward the middle
+  for (const [tx, tz, h] of [[9, -7, 7], [-12, 6, 7], [6, 13, 7.5], [22, 10, 7], [-22, -10, 7], [18, -18, 6.5], [-18, 18, 6.8], [-10, -23, 6.5], [15, -3, 6.8], [-15, -1, 6]]) {
+    const d = Math.hypot(tx, tz), ux = -tx / d, uz = -tz / d, x = tx + ux * 1.8, z = tz + uz * 1.8, top = h - 1.1;
+    const br = at(GR.jungle, new THREE.CylinderGeometry(.09, .13, 1.9, 6), M.bark, tx + ux * .9, top + .05, tz + uz * .9);
+    br.rotation.z = Math.PI / 2; br.rotation.y = -Math.atan2(uz, ux);
+    hang(GR.jungle, 'jungle', x, z, top);
+  }
+  // desert and snow: wooden rope frames
+  const frame = (grp, zone, x, z, mat) => {
+    for (const s of [-1, 1]) { at(grp, new THREE.CylinderGeometry(.13, .16, 5.8, 8), mat, x + s * 1.5, 2.9, z); addCyl(x + s * 1.5, z, .16, 0, 5.8, 'wood'); }
+    at(grp, new THREE.BoxGeometry(3.4, .26, .26), mat, x, 5.75, z); addBox(x, 5.75, z, 1.7, .13, .13, 'wood');
+    hang(grp, zone, x, z, 5.62);
+  };
+  for (const [x, z] of [[52, 8], [68, -8], [60, 16]]) frame(GR.desert, 'desert', x, z, beamM);
+  for (const [x, z] of [[-52, -8], [-72, 10], [-60, 18]]) frame(GR.snow, 'snow', x, z, beamM);
+  // shop: two ropes from the ceiling
+  for (const [x, z] of [[-12, 58], [12, 58]]) hang(GR.shop, 'shop', x, z, 7.9);
+}
+function ropeNear(p, rad) {
+  let best = null, bd = rad;
+  for (const r of ROPES) {
+    if (!GR[r.zone].visible || p.y < r.y0 - .35 || p.y > r.y1 + .1) continue;
+    const d = Math.hypot(p.x - r.x, p.z - r.z); if (d < bd) { bd = d; best = r; }
+  }
+  return best;
+}
+let deskRope = null, ropeHint = false;
+
 // ---- desert ----
 cur = GR.desert;
 const tumbles = [];
@@ -1201,6 +1246,14 @@ const LUT = new Uint8Array(256).map((_, i) => { const c = i / 255; return Math.r
 const tmpC = new V3(), photoCv = document.createElement('canvas'), recCv = document.createElement('canvas'); recCv.width = 640; recCv.height = 360;
 let camOn = false, selfie = false, rec = null, recChunks = [], recT = 0, recAcc = 0, recThumb = null, prevTick = 0, pixBuf = null;
 function poseCamera() {
+  if (camPlaced) {   // left in the air: stay put and turn to keep you in the shot
+    camModel.position.copy(camFix);
+    if (mode === 'vr') camAim.copy(headW); else camAim.copy(P); camAim.y -= .25;
+    camLook.position.copy(camFix); camLook.lookAt(camAim); camLook.rotateY(Math.PI);
+    camQ.slerp(camLook.quaternion, .12); camModel.quaternion.copy(camQ); camModel.updateMatrixWorld();
+    shotCam.position.copy(camModel.localToWorld(tmpC.set(0, 0, -.08))); shotCam.quaternion.copy(camModel.quaternion);
+    return true;
+  }
   if (mode === 'vr') {
     const h = hands.find(q => q.active && q.src && q.src.handedness === 'left') || hands.find(q => q.active); if (!h) return false;
     camModel.position.copy(h.world); camModel.quaternion.copy(rig.quaternion).multiply(h.grip.quaternion); camModel.translateZ(-.07); camModel.translateY(.04);
@@ -1214,10 +1267,10 @@ function poseCamera() {
 }
 function shoot(rt) {   // render the world from the camera's lens
   poseAvatar();
-  const xr = renderer.xr.enabled, prev = renderer.getRenderTarget(), hv = hudPlane.visible;
-  renderer.xr.enabled = false; camModel.visible = false; hudPlane.visible = false;
+  const xr = renderer.xr.enabled, prev = renderer.getRenderTarget(), hv = hudPlane.visible, hid = [viewfinder, tutPlane, tutArrow].filter(o => o.visible);
+  renderer.xr.enabled = false; camModel.visible = false; hudPlane.visible = false; hid.forEach(o => o.visible = false);
   renderer.setRenderTarget(rt); renderer.render(scene, shotCam);
-  renderer.setRenderTarget(prev); renderer.xr.enabled = xr; camModel.visible = camOn; hudPlane.visible = hv;
+  renderer.setRenderTarget(prev); renderer.xr.enabled = xr; camModel.visible = camOn; hudPlane.visible = hv; hid.forEach(o => o.visible = true);
 }
 function readRT(rt, w, h, cv) {   // copy pixels out (flipped and color-corrected) into a 2D canvas
   if (!pixBuf || pixBuf.length !== w * h * 4) pixBuf = new Uint8Array(w * h * 4);
@@ -1227,7 +1280,17 @@ function readRT(rt, w, h, cv) {   // copy pixels out (flipped and color-correcte
   for (let y = 0; y < h; y++) { const s = (h - 1 - y) * w * 4, o = y * w * 4; for (let x = 0; x < w * 4; x += 4) { d[o + x] = LUT[pixBuf[s + x]]; d[o + x + 1] = LUT[pixBuf[s + x + 1]]; d[o + x + 2] = LUT[pixBuf[s + x + 2]]; d[o + x + 3] = 255; } }
   ctx.putImageData(img, 0, 0);
 }
-function toggleCamera() { camOn = !camOn; camModel.visible = camOn; if (!camOn && rec) stopRec(); announce(camOn ? (mode === 'vr' ? 'Camera out: trigger = photo, X = video' : 'Camera: P photo, V video, F selfie') : 'Camera away'); }
+function toggleCamera() { camOn = !camOn; if (!camOn) camPlaced = false; camModel.visible = camOn; if (!camOn && rec) stopRec(); announce(camOn ? (mode === 'vr' ? 'Camera out: trigger photo, X video, left stick click leaves it in the air' : 'Camera: P photo, V video, F selfie, G leave it in the air') : 'Camera away'); }
+// placed camera: leave it in the air and it keeps you in the shot
+let camPlaced = false;
+const camFix = new V3(), camAim = new V3(), camQ = new THREE.Quaternion(), camLook = new THREE.Object3D();
+function placeCamera() {
+  if (!camOn) return;
+  if (!camPlaced) { poseCamera(); camFix.copy(camModel.position); camQ.copy(camModel.quaternion); camPlaced = true; selfie = false; announce(mode === 'vr' ? 'Camera placed! It follows you. Left stick click picks it up' : 'Camera placed! It follows you. G picks it up'); }
+  else { camPlaced = false; announce('Camera back in your hand'); }
+}
+const viewfinder = new THREE.Mesh(new THREE.PlaneGeometry(.16, .09), new THREE.MeshBasicMaterial({ map: prevRT.texture, depthTest: false }));
+viewfinder.position.set(-.2, -.15, -.6); viewfinder.renderOrder = 12; viewfinder.visible = false; camera.add(viewfinder);
 function takePhoto() {
   if (!poseCamera()) return;
   shoot(photoRT); readRT(photoRT, 1280, 720, photoCv);
@@ -1269,15 +1332,15 @@ function updateCamera(dt) {
     hands.forEach((h, i) => {
       const gp = h.src && h.src.gamepad; if (!gp) return;
       const b = gp.buttons.map(x => x.pressed), was = lastBtn[i], down = k => b[k] && !was[k];
-      if (h.src.handedness !== 'left') { if (down(5)) setMic(!micOn); lastBtn[i] = b; return; }   // right B = microphone on/off
+      if (h.src.handedness !== 'left') { if (down(5)) setMic(!micOn); if (camOn && !camPlaced && down(3)) { selfie = !selfie; announce(selfie ? 'Selfie mode' : 'Normal mode'); } lastBtn[i] = b; return; }   // right B = microphone on/off, right stick click = selfie
       if (down(5)) toggleCamera();
-      if (camOn) { if (down(0)) takePhoto(); if (down(4)) { if (rec) stopRec(); else startRec(); } if (down(3)) { selfie = !selfie; announce(selfie ? 'Selfie mode' : 'Normal mode'); } }
+      if (camOn) { if (down(0)) takePhoto(); if (down(4)) { if (rec) stopRec(); else startRec(); } if (down(3)) placeCamera(); }   // left stick click = leave the camera in the air / pick it up
       lastBtn[i] = b;
     });
   }
-  if (!camOn || mode === 'menu') { camModel.visible = false; return; }
+  if (!camOn || mode === 'menu') { camModel.visible = false; viewfinder.visible = false; return; }
   if (!poseCamera()) return;
-  camModel.visible = true;
+  camModel.visible = true; viewfinder.visible = camPlaced; viewfinder.material.map = rec ? vidRT.texture : prevRT.texture;
   recDot.material.color.set(rec ? ((performance.now() / 400 | 0) % 2 ? 0xff2020 : 0x550000) : 0x330000);
   if (rec) {
     recT += dt; recAcc += dt;
@@ -1828,6 +1891,43 @@ at(PT.g, new THREE.CylinderGeometry(.04, .05, .8, 6), M.bark, 0, .4, -.03);
 at(PT.g, new THREE.BoxGeometry(.75, .3, .05), M.wood, 0, 1.0, 0);
 addButton(PT, 0, 1.0, .66, .2, { style: 'act', font: 30, label: () => tut.on ? 'SKIP TUTORIAL' : 'REPLAY TUTORIAL', act: () => { if (tut.on) endTut(true); else startTut(); } });
 
+
+// ================= ANY FUR COLOR: the color wall at spawn + the start-screen picker =================
+const PAINT_SAT = [['VIVID', 88], ['SOFT', 48], ['NATURAL', 24]];
+let paintSat = 0;
+function setFur(hex, quiet) {
+  if (!/^#[0-9a-f]{6}$/i.test(hex)) return;
+  me.color = hex.toLowerCase(); save(); paintHands(); syncMenu();
+  const el = $('furPick'); if (el && el.value !== me.color) el.value = me.color;
+  if (!quiet) announce('Fur color changed!');
+}
+const hsl2hex = (h, s, l) => '#' + new THREE.Color().setHSL(h, s, l).getHexString();
+function paintAt(u, v) {   // u: 0 left to 1 right = hue; v: 0 bottom to 1 top = dark to light; bottom strip = greys
+  if (v < .16) return hsl2hex(0, 0, Math.min(1, Math.max(0, u)) * .92 + .04);
+  return hsl2hex(Math.min(.999, Math.max(0, u)), PAINT_SAT[paintSat][1] / 100, .14 + (v - .16) / .84 * .72);
+}
+const PP = makePanel(-5.6, -13.2, 1.25, GR.jungle);
+at(PP.g, new THREE.CylinderGeometry(.05, .06, .6, 6), M.bark, -.55, .3, -.03); at(PP.g, new THREE.CylinderGeometry(.05, .06, .6, 6), M.bark, .55, .3, -.03);
+at(PP.g, new THREE.BoxGeometry(1.42, 1.12, .06), M.wood, 0, 1.12, 0);
+const paintTex = canvasTex(512, 72, () => {});
+at(PP.g, new THREE.PlaneGeometry(1.32, .186), new THREE.MeshBasicMaterial({ map: paintTex }), 0, 1.57, .035);
+addButton(PP, 0, 1.12, 1.3, .58, { font: 1, label: '', act: (b, uv) => { if (uv) setFur(paintAt(uv.u, uv.v)); },
+  draw: g => {
+    const W = 256, H = 100, grey = H * .16, s = PAINT_SAT[paintSat][1];
+    for (let x = 0; x < W; x++) { const grd = g.createLinearGradient(0, 0, 0, H - grey); grd.addColorStop(0, `hsl(${x / W * 360},${s}%,86%)`); grd.addColorStop(1, `hsl(${x / W * 360},${s}%,14%)`); g.fillStyle = grd; g.fillRect(x, 0, 1, H - grey); }
+    const gg = g.createLinearGradient(0, 0, W, 0); gg.addColorStop(0, '#0a0a0a'); gg.addColorStop(1, '#f5f5f5'); g.fillStyle = gg; g.fillRect(0, H - grey, W, grey);
+  } });
+PAINT_SAT.forEach(([n], i) => addButton(PP, -.44 + i * .44, .69, .4, .11, { style: 'mode', font: 28, label: n, on: () => paintSat === i, act: () => { paintSat = i; } }));
+screens.push(() => {
+  const { g } = paintTex.userData; g.fillStyle = '#1a120a'; g.fillRect(0, 0, 512, 72); g.textBaseline = 'middle';
+  g.fillStyle = me.color; g.fillRect(10, 10, 52, 52); g.strokeStyle = '#ffd23f'; g.lineWidth = 3; g.strokeRect(10, 10, 52, 52);
+  g.fillStyle = '#ffd23f'; g.font = "34px 'Lilita One', sans-serif"; g.textAlign = 'left'; g.fillText('PAINT YOUR GORILLA', 76, 30, 420);
+  g.fillStyle = '#ffffff'; g.font = '800 18px Nunito, sans-serif'; g.fillText(`Touch any color · now ${me.color.toUpperCase()}`, 76, 56, 420);
+  paintTex.needsUpdate = true;
+});
+
+{ const fp = $('furPick'); if (fp) { fp.value = /^#[0-9a-f]{6}$/i.test(me.color) ? me.color : '#3b2a20'; fp.addEventListener('input', e => setFur(e.target.value, true)); } }
+
 // ================= THE BRANCH (moderators ban with it) =================
 me.bans = me.bans || [];
 const branchVR = makeBranch(); branchVR.rotation.x = -Math.PI / 2; branchVR.visible = false;
@@ -1909,6 +2009,14 @@ function updateVR(dt) {
     if (!h.active) continue;
     const T = toWorld(h.grip.position, tmp);
     const speed = T.distanceTo(h.lastT) / dt;
+    const gripOn = !!h.src?.gamepad?.buttons?.[1]?.pressed;
+    if (h.rope) {   // holding a rope: the hand stays locked on it until you let go of GRIP
+      if (gripOn) { h.anch = true; cx += h.anchor.x - T.x; cy += h.anchor.y - T.y; cz += h.anchor.z - T.z; n++; h.lastT.copy(T); continue; }
+      h.rope = null; h.anch = false;
+    } else if (gripOn) {
+      const r = ropeNear(T, .24);
+      if (r) { h.rope = r; h.anch = true; h.anchor.set(r.x, Math.min(r.y1, Math.max(r.y0, T.y)), r.z); cx += h.anchor.x - T.x; cy += h.anchor.y - T.y; cz += h.anchor.z - T.z; n++; haptic(h, .6, 40); h.lastT.copy(T); continue; }
+    }
     if (h.anch) {
       // keep grip while the hand presses or slides along the surface, but release as soon as it lifts
       if (sdf(T.x, T.y, T.z) - HR < .025) {
@@ -2032,7 +2140,8 @@ addEventListener('keydown', e => {
   if (e.code === 'KeyC') toggleCamera();
   if (camOn && e.code === 'KeyP') takePhoto();
   if (camOn && e.code === 'KeyV') { if (rec) stopRec(); else startRec(); }
-  if (camOn && e.code === 'KeyF') { selfie = !selfie; announce(selfie ? 'Selfie mode' : 'Normal mode'); }
+  if (camOn && e.code === 'KeyG') placeCamera();
+  if (camOn && !camPlaced && e.code === 'KeyF') { selfie = !selfie; announce(selfie ? 'Selfie mode' : 'Normal mode'); }
   if (e.code === 'KeyN') setMic(!micOn);
 });
 addEventListener('keyup', e => { keys[e.code] = false; });
@@ -2071,7 +2180,7 @@ const ray = new THREE.Raycaster(), center = new THREE.Vector2();
 function clickBoard() {
   ray.setFromCamera(center, camera);
   const hit = ray.intersectObjects(buttons.map(b => b.mesh))[0];
-  if (hit && hit.distance < 4) { press(buttons.find(b => b.mesh === hit.object)); return; }
+  if (hit && hit.distance < 4) { press(buttons.find(b => b.mesh === hit.object), hit.uv ? { u: hit.uv.x, v: hit.uv.y } : null); return; }
   for (const sc of secrets) {
     if (!GR[sc.zone].visible) continue;
     const target = sc.open ? sc.item : sc.btn, hit2 = ray.intersectObject(target, true)[0];
@@ -2095,10 +2204,20 @@ function updateDesk(dt) {
   let wx = -Math.sin(yaw) * f + Math.cos(yaw) * s, wz = -Math.cos(yaw) * f - Math.sin(yaw) * s;
   const l = Math.hypot(wx, wz); if (l > 1) { wx /= l; wz /= l; }
   const grounded = air < .12, k = Math.min(1, (grounded ? 10 : 2) * dt);
+  const rn = ropeNear(P, .7);
+  if (deskRope && deskRope !== rn) deskRope = null;
+  if (!deskRope && rn && keys.Space && !player.iced) { deskRope = rn; if (!ropeHint) { ropeHint = true; announce('On the rope! Hold SPACE to climb, S to slide down, walk away to let go'); } }
+  if (deskRope) {   // climbing a rope
+    const r = deskRope, kk = Math.min(1, 8 * dt);
+    vel.x += ((r.x - P.x) * 3 + wx * 2.5 - vel.x) * kk; vel.z += ((r.z - P.z) * 3 + wz * 2.5 - vel.z) * kk;
+    vel.y = keys.Space ? 3.2 : keys.KeyS ? -3.5 : 0; if (P.y > r.y1 - .1 && vel.y > 0) vel.y = 0;
+    jumpQ = false; P.addScaledVector(vel, dt); air = .5;
+  } else {
   vel.x += (wx * sp - vel.x) * k; vel.z += (wz * sp - vel.z) * k;
   if (jumpQ && grounded) { vel.y = CONFIG.maxUp; vel.x *= 1.25; vel.z *= 1.25; air = 1; swing = 1; slap(.8, hitMat); quest('slaps', 1); }
   jumpQ = false;
   vel.y -= G * dt; P.addScaledVector(vel, dt); air += dt;
+  }
   const n = pushOut(P, .4);
   if (n) { const vn = vel.dot(n); if (vn < 0) vel.addScaledVector(n, -vn); if (n.y > .6) air = 0; }
   if (P.y < -6) { P.set(0, 1, -14); vel.set(0, 0, 0); }
@@ -2577,16 +2696,11 @@ function poseRemotes(dt) {
 async function hostRoom() {
   if (net.role) return;
   netStatus('Starting a room...'); await Promise.race([startVoice(), new Promise(r => setTimeout(r, 3000))]);
-  try {
-    const Peer = await loadPeer(); net.code = newRoomCode();
-    const peer = new Peer(NET_PREFIX + net.code, peerOpts()); net.peer = peer;
-    setTimeout(() => { if (net.peer === peer && !net.role) netError({ type: 'network' }); }, 10000);
-    peer.on('open', id => { net.role = 'host'; net.myId = id; refreshEnts(); netStatus(`HOSTING room ${net.code}. Friends type ROOM-${net.code} on the spawn computer, or enter ${net.code} on the start screen.`); announce(`Room ${net.code} is open!`); });
-    peer.on('connection', c => hostConn(c));
-    peer.on('call', call => answerCall(call));
-    peer.on('error', e => { if (e.type === 'unavailable-id') { leaveRoom(true); hostRoom(); } else netError(e); });
-    peer.on('disconnected', () => { try { peer.reconnect(); } catch {} });
-  } catch (e) { netError({ type: 'network', message: 'could not load the multiplayer code' }); }
+  for (let k = 0; k < 4; k++) {
+    const r = await tryHost(newRoomCode(), false);
+    if (r === true) return;
+    if (r !== false) { netError({ type: String(r).slice(6) }); return; }
+  }
 }
 function hostConn(c) {
   c.on('open', () => {
@@ -2657,10 +2771,12 @@ function clientData(m) {
   if (!m || typeof m !== 'object') return;
   if (m.t === 'welcome') {
     while (bots.length) removeBot(bots[0]);   // the host runs the bots now
+    refreshEnts(); if (net.onWelcome) { announce(`Joined room ${net.code}!`); net.onWelcome(); return; }
     netStatus(`In room ${net.code}. Have fun!`); announce(`Joined room ${net.code}!`);
   } else if (m.t === 'snap') applySnap(m);
   else if (m.t === 'msg') announce(String(m.text || '').slice(0, 80));
   else if (m.t === 'peers' && Array.isArray(m.ids)) { for (const id of m.ids) if (id !== net.myId && id > net.myId) callPeer(id); for (const id of [...remotes.keys()]) if (!m.ids.includes(id)) dropRemote(id); }
+  else if (m.t === 'kick' && net.onKick) net.onKick();
   else if (m.t === 'kick') { const why = String(m.why || 'Removed from the room'); leaveRoom(true); announce(why); netStatus(why); }
 }
 function applySnap(m) {
@@ -2706,6 +2822,84 @@ function animateNetBots(dt) {
     g.arms[1].rotation.x += ((up || -sw) - HUNCH - g.arms[1].rotation.x) * Math.min(1, dt * 12);
   }
 }
+// ---- random public rooms: PUB01..PUB12. Join the first one that exists and has space, else host the first free one ----
+const PUB_SLOTS = 12, pubCode = i => 'PUB' + String(i).padStart(2, '0');
+function publicMic() { if (net.mic && !net.micMuted) { net.micMuted = true; net.mic.getAudioTracks().forEach(t => t.enabled = false); } announce('Public room! Your mic starts muted: press MIC (or U) to talk'); renderNetUI(); syncMenu(); }
+function tryHost(code, isPublic) {
+  return new Promise(async res => {
+    let done = false; const finish = v => { if (!done) { done = true; res(v); } };
+    try {
+      const Peer = await loadPeer(), peer = new Peer(NET_PREFIX + code, peerOpts()); net.peer = peer; net.code = code;
+      peer.on('open', id => {
+        net.role = 'host'; net.myId = id; net.public = !!isPublic; refreshEnts();
+        netStatus(isPublic ? `HOSTING public room ${code}. Random players will land here.` : `HOSTING room ${code}. Friends type ROOM-${code} on the spawn computer, or enter ${code} on the start screen.`);
+        announce(isPublic ? `Public room ${code} is open!` : `Room ${code} is open!`); finish(true);
+      });
+      peer.on('connection', c => hostConn(c)); peer.on('call', call => answerCall(call));
+      peer.on('error', e => { if (!done) { try { peer.destroy(); } catch {} net.peer = null; finish(e.type === 'unavailable-id' ? false : 'error:' + e.type); } else netError(e); });
+      peer.on('disconnected', () => { try { peer.reconnect(); } catch {} });
+      setTimeout(() => { if (!done) { try { peer.destroy(); } catch {} net.peer = null; finish('error:network'); } }, 10000);
+    } catch { finish('error:network'); }
+  });
+}
+function waitWelcome(c, ms) {   // send hello on an open connection; true when the host lets us in
+  return new Promise(res => {
+    let done = false; const finish = v => { if (!done) { done = true; net.onWelcome = net.onKick = null; res(v); } };
+    net.onWelcome = () => finish(true); net.onKick = () => finish(false);
+    c.on('close', () => finish(false));
+    net.role = 'client'; refreshEnts(); c.send({ t: 'hello', look: myLook() });
+    setTimeout(() => finish(false), ms);
+  });
+}
+async function randomRoom() {
+  if (net.busy) return; net.busy = true;
+  try {
+    if (net.role) leaveRoom(true);
+    netStatus('Looking for a public room...');
+    await Promise.race([startVoice(), new Promise(r => setTimeout(r, 1500))]);
+    const Peer = await loadPeer(), peer = new Peer(undefined, peerOpts()); net.peer = peer;
+    const ok = await new Promise(res => { peer.on('open', () => res(true)); peer.once?.('error', () => res(false)); setTimeout(() => res(false), 10000); });
+    if (!ok) { leaveRoom(true); netError({ type: 'network' }); return; }
+    net.myId = peer.id; peer.on('call', call => answerCall(call));
+    // knock on every public room at once
+    const conns = [], opened = [];
+    await new Promise(res => {
+      let left = PUB_SLOTS;
+      const settle = (c, isOpen) => { if (c._settled) return; c._settled = true; if (isOpen) opened.push(c); if (--left === 0) res(); };
+      for (let i = 1; i <= PUB_SLOTS; i++) {
+        const c = peer.connect(NET_PREFIX + pubCode(i), { reliable: true, serialization: 'json' }); c._slot = i; conns.push(c);
+        c.on('open', () => settle(c, true)); c.on('error', () => settle(c, false)); c.on('close', () => settle(c, false));
+      }
+      peer.on('error', e => { const m = /(PUB\d\d)/.exec(e.message || ''); const c = m && conns.find(x => x.peer === NET_PREFIX + m[1]); if (c) settle(c, false); });
+      setTimeout(res, 3000);
+    });
+    opened.sort((a, b) => a._slot - b._slot);
+    const full = new Set();
+    for (const c of opened) {
+      for (const o of opened) if (o !== c && !o._used) { try { o.close(); } catch {} }
+      c._used = true; net.host = c; net.code = pubCode(c._slot);
+      c.on('data', m => clientData(m));
+      if (await waitWelcome(c, 4000)) {
+        net.public = true;
+        c.on('close', () => { if (net.role === 'client' && net.host === c) { announce('The host closed the room. Back to solo play.'); leaveRoom(true); netStatus('The room closed. You are playing solo again.'); } });
+        netStatus(`In public room ${net.code}. Have fun!`); publicMic(); return;
+      }
+      full.add(c._slot); net.role = null; refreshEnts(); try { c.close(); } catch {}
+    }
+    // nobody to join: open the first free public room
+    for (const c of conns) try { c.close(); } catch {}
+    try { peer.destroy(); } catch {} net.peer = null; net.host = null;
+    const taken = new Set([...opened.map(c => c._slot), ...full]);
+    for (let i = 1; i <= PUB_SLOTS; i++) {
+      if (taken.has(i)) continue;
+      const r = await tryHost(pubCode(i), true);
+      if (r === true) { publicMic(); return; }
+      if (r !== false) { netError({ type: String(r).slice(6) }); return; }
+    }
+    netStatus('Every public room is full right now. Try again in a minute.');
+  } catch (e) { netError(e); }
+  finally { net.busy = false; }
+}
 // ---- leaving / errors ----
 function leaveRoom(quiet) {
   const was = net.role;
@@ -2713,7 +2907,7 @@ function leaveRoom(quiet) {
   for (const b of netBots.values()) scene.remove(b.g.group); netBots.clear();
   for (const c of net.conns.values()) try { c.close(); } catch {} net.conns.clear();
   try { net.host?.close(); } catch {} try { net.peer?.destroy(); } catch {}
-  net.role = null; net.peer = null; net.host = null; net.code = ''; stopVoice(); refreshEnts();
+  net.role = null; net.peer = null; net.host = null; net.code = ''; net.public = false; stopVoice(); refreshEnts();
   if (was === 'client') { while (bots.length < CONFIG.bots) if (!addBot()) break; if (player.infected) setInfected(player, false); if (player.iced) setIced(player, false); newRound(); }
   if (!quiet) { announce('Left the room'); netStatus('You are playing solo.'); }
   renderNetUI(); syncMenu();
@@ -2792,8 +2986,9 @@ at(PMP.g, new THREE.CylinderGeometry(.04, .05, .7, 6), M.bark, 0, .35, -.03);
 at(PMP.g, new THREE.BoxGeometry(1.25, 1.12, .05), lam(0x1b3a24), 0, 1.15, 0);
 const mpTex = canvasTex(768, 220, () => {});
 at(PMP.g, new THREE.PlaneGeometry(1.18, .34), new THREE.MeshBasicMaterial({ map: mpTex }), 0, 1.52, .03);
-addButton(PMP, -.3, 1.27, .56, .12, { style: 'act', font: 28, label: () => net.role ? 'LEAVE ROOM' : 'HOST A ROOM', act: () => net.role ? leaveRoom() : hostRoom() });
-addButton(PMP, .3, 1.27, .56, .12, { style: 'mode', font: 26, label: () => !net.role ? 'VOICE ' + (net.voice ? 'ON' : 'OFF') : net.mic ? (net.micMuted ? 'MIC MUTED' : 'MIC ON') : 'NO MIC', on: () => net.role ? !!net.mic && !net.micMuted : net.voice, act: () => { if (!net.role) { net.voice = !net.voice; me.voice = net.voice; save(); } else if (net.mic) setMicMuted(!net.micMuted); else startVoice(); } });
+addButton(PMP, -.4, 1.27, .38, .12, { style: 'act', font: 26, label: () => net.role ? 'LEAVE' : 'HOST', act: () => net.role ? leaveRoom() : hostRoom() });
+addButton(PMP, 0, 1.27, .38, .12, { style: 'opt', font: 26, label: () => net.busy ? 'LOOKING...' : 'RANDOM', act: () => randomRoom() });
+addButton(PMP, .4, 1.27, .38, .12, { style: 'mode', font: 22, label: () => !net.role ? 'VOICE ' + (net.voice ? 'ON' : 'OFF') : net.mic ? (net.micMuted ? 'MIC MUTED' : 'MIC ON') : 'NO MIC', on: () => net.role ? !!net.mic && !net.micMuted : net.voice, act: () => { if (!net.role) { net.voice = !net.voice; me.voice = net.voice; save(); } else if (net.mic) setMicMuted(!net.micMuted); else startVoice(); } });
 for (let i = 0; i < 7; i++) addButton(PMP, i % 2 ? .3 : -.3, 1.11 - (i >> 1) * .135, .56, .11, { style: 'key', font: 22,
   label: () => { const r = [...remotes.values()][i]; return r ? `${r.name.slice(0, 10)}  ${net.muted.has(r.id) ? 'MUTED' : 'MUTE'}` : ''; },
   on: () => { const r = [...remotes.values()][i]; return !!r && net.muted.has(r.id); },
@@ -2802,20 +2997,22 @@ screens.push(() => {
   const { g } = mpTex.userData; g.fillStyle = '#0d2416'; g.fillRect(0, 0, 768, 220); g.textAlign = 'left'; g.textBaseline = 'alphabetic';
   g.fillStyle = '#ffd23f'; g.font = "48px 'Lilita One', sans-serif"; g.fillText('MULTIPLAYER', 22, 56);
   g.fillStyle = '#ffffff'; g.font = '800 30px Nunito, sans-serif';
-  if (net.role === 'host') { g.fillText(`ROOM CODE: ${net.code}`, 22, 106); g.font = '800 22px Nunito, sans-serif'; g.fillText(`Friends type ROOM-${net.code} on the spawn computer.`, 22, 146, 724); }
+  if (net.public) g.fillText(`PUBLIC ROOM ${net.code}`, 22, 106);
+  else if (net.role === 'host') { g.fillText(`ROOM CODE: ${net.code}`, 22, 106); g.font = '800 22px Nunito, sans-serif'; g.fillText(`Friends type ROOM-${net.code} on the spawn computer.`, 22, 146, 724); }
   else if (net.role === 'client') g.fillText(`IN ROOM ${net.code}`, 22, 106);
-  else { g.font = '800 23px Nunito, sans-serif'; g.fillText('Host a room, or type ROOM- and a code', 22, 100, 724); g.fillText('on the spawn computer (CODE page) to join.', 22, 132, 724); }
+  else { g.font = '800 23px Nunito, sans-serif'; g.fillText('RANDOM joins a public room. HOST makes a', 22, 100, 724); g.fillText('private one. Join a code: type ROOM-CODE at spawn.', 22, 132, 724); }
   g.fillStyle = '#9fd68a'; g.font = '800 22px Nunito, sans-serif'; g.fillText(`${remotes.size + (net.role ? 1 : 0)} player${remotes.size ? 's' : ''} here · tap a name to mute them`, 22, 196, 724);
   mpTex.needsUpdate = true;
 });
 function renderNetUI() {
   const h = $('hostBtn'), j = $('joinBtn'), l = $('leaveBtn'), v = $('voiceBtn');
   if (!h) return;
-  h.hidden = !!net.role; j.disabled = !!net.role; l.hidden = !net.role;
+  h.hidden = !!net.role; j.disabled = !!net.role; l.hidden = !net.role; const rb = $('randBtn'); if (rb) { rb.hidden = !!net.role; rb.disabled = !!net.busy; }
   v.textContent = net.role && net.mic ? (net.micMuted ? 'Mic: MUTED (U)' : 'Mic: ON (U)') : `Voice chat: ${net.voice ? 'ON' : 'OFF'}`; v.setAttribute('aria-pressed', net.role ? !!net.mic && !net.micMuted : net.voice);
   if ($('mpStatus') && net.status) $('mpStatus').textContent = net.status;
 }
 $('hostBtn').addEventListener('click', () => { audio(); hostRoom(); });
+$('randBtn').addEventListener('click', () => { audio(); randomRoom(); });
 $('joinBtn').addEventListener('click', () => { audio(); joinRoom($('joinCode').value); });
 $('joinCode').addEventListener('keydown', e => { if (e.key === 'Enter') { audio(); joinRoom($('joinCode').value); } });
 $('leaveBtn').addEventListener('click', () => leaveRoom());
