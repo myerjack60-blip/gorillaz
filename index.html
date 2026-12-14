@@ -717,46 +717,46 @@ function makeGorillaWild(color, silver) {
   const lp = (parent, geo, mat, x, y, z, sx, sy, sz, rx = 0, ry = 0, rz = 0) => { const m = new THREE.Mesh(geo, mat); m.position.set(x, y, z); m.scale.set(sx, sy ?? sx, sz ?? sx); m.rotation.set(rx, ry, rz); parent.add(m); return m; };
   const group = new THREE.Group(), body = new THREE.Group(); group.add(body); body.rotation.x = HUNCH;
   // torso: a round base (no legs), a barrel chest and high, hunched shoulders
-  lp(body, LP.ico, fur, 0, .42, -.03, .29, .24, .27);
-  lp(body, LP.ico, fur, 0, .66, 0, .35, .32, .31);
-  lp(body, LP.ico, fur, 0, .89, -.03, .47, .19, .3);
-  lp(body, LP.ico, fur, 0, .99, -.12, .22, .17, .2);                       // the hump behind the neck
-  for (const s of [-1, 1]) lp(body, LP.dodec, chestM, s * .115, .74, .235, .13, .11, .06, 0, s * .35, 0);   // two flat chest plates
-  lp(body, LP.dodec, chestM, 0, .58, .25, .16, .1, .05);                    // belly plate
-  lp(body, LP.dodec, stripeM, 0, .74, -.29, .11, .26, .07);                 // the Wild Gorillaz back stripe
-  lp(body, LP.dodec, stripeM, 0, .5, -.27, .08, .14, .06);
+  lp(body, LP.ico, fur, 0, .44, -.02, .19, .2, .18);
+  lp(body, LP.ico, fur, 0, .66, 0, .23, .28, .2);
+  lp(body, LP.ico, fur, 0, .88, -.02, .31, .12, .19);
+  lp(body, LP.ico, fur, 0, .96, -.09, .13, .11, .12);                       // the hump behind the neck
+  for (const s of [-1, 1]) lp(body, LP.dodec, chestM, s * .075, .74, .16, .085, .085, .045, 0, s * .35, 0);   // two flat chest plates
+  lp(body, LP.dodec, chestM, 0, .58, .17, .1, .08, .04);                    // belly plate
+  lp(body, LP.dodec, stripeM, 0, .74, -.19, .07, .22, .05);                 // the Wild Gorillaz back stripe
+  lp(body, LP.dodec, stripeM, 0, .5, -.18, .055, .12, .04);
   // head: wide and boxy, with a swept-back crest, a heavy brow shelf, small amber eyes and a broad snout
-  const head = new THREE.Group(); head.position.set(0, 1.05, .22); head.rotation.x = -HUNCH; head.scale.setScalar(.9); body.add(head);
-  lp(head, LP.ico, fur, 0, 0, -.01, .27, .22, .25);
+  const head = new THREE.Group(); head.position.set(0, 1.0, .16); head.rotation.x = -HUNCH; head.scale.setScalar(.9); body.add(head);
+  lp(head, LP.ico, fur, 0, 0, -.01, .18, .21, .19);
   const crest = new THREE.Group(); head.add(crest);
-  lp(crest, LP.cone5, fur, 0, .21, -.08, .11, .27, .11, -.7, 0, 0);
-  lp(crest, LP.cone5, stripeM, 0, .3, -.17, .055, .1, .055, -.7, 0, 0);
-  lp(head, LP.ico, faceM, 0, -.03, .16, .19, .16, .1);                    // face
-  for (const s of [-1, 1]) lp(head, LP.box, faceM, s * .075, .075, .225, .13, .045, .07, .15, 0, s * -.22);   // angled brow shelf
-  lp(head, LP.dodec, muzzleM, 0, -.115, .215, .16, .085, .105);            // broad snout
-  lp(head, LP.box, chestM, 0, -.06, .3, .1, .028, .035);                    // flat nose
-  for (const s of [-1, 1]) lp(head, LP.box, new THREE.MeshBasicMaterial({ color: 0x0a0607 }), s * .025, -.068, .318, .02, .008, .01);   // nostril slits
-  const mouth = lp(head, LP.box, new THREE.MeshBasicMaterial({ color: 0x0a0607 }), 0, -.165, .3, .14, .009, .012);
+  lp(crest, LP.cone5, fur, 0, .2, -.07, .075, .24, .075, -.7, 0, 0);
+  lp(crest, LP.cone5, stripeM, 0, .28, -.15, .04, .09, .04, -.7, 0, 0);
+  lp(head, LP.ico, faceM, 0, -.035, .12, .125, .155, .085);                    // face
+  for (const s of [-1, 1]) lp(head, LP.box, faceM, s * .05, .07, .175, .085, .032, .055, .15, 0, s * -.22);   // angled brow shelf
+  lp(head, LP.dodec, muzzleM, 0, -.12, .17, .085, .075, .09);            // broad snout
+  lp(head, LP.box, chestM, 0, -.07, .25, .06, .022, .03);                    // flat nose
+  for (const s of [-1, 1]) lp(head, LP.box, new THREE.MeshBasicMaterial({ color: 0x0a0607 }), s * .016, -.077, .266, .014, .007, .01);   // nostril slits
+  const mouth = lp(head, LP.box, new THREE.MeshBasicMaterial({ color: 0x0a0607 }), 0, -.165, .255, .08, .008, .012);
   for (const s of [-1, 1]) {
-    lp(head, LP.ico, amberMat, s * .088, .03, .232, .021, .018, .01);       // small amber eyes, set wide
-    lp(head, LP.ico, new THREE.MeshBasicMaterial({ color: 0x0a0607 }), s * .088, .029, .241, .009, .011, .006);
-    lp(head, LP.cone4, fangMat, s * .042, -.152, .305, .011, .028, .011);  // two little lower fangs
-    lp(head, LP.ico, faceM, s * .245, -.03, -.03, .04, .055, .028, 0, s * .4, 0);   // small swept-back ears
+    lp(head, LP.ico, amberMat, s * .058, .025, .185, .018, .016, .01);       // small amber eyes, set wide
+    lp(head, LP.ico, new THREE.MeshBasicMaterial({ color: 0x0a0607 }), s * .058, .024, .193, .008, .01, .006);
+    lp(head, LP.cone4, fangMat, s * .026, -.153, .257, .009, .024, .009);  // two little lower fangs
+    lp(head, LP.ico, faceM, s * .175, -.02, -.02, .032, .05, .022, 0, s * .4, 0);   // small swept-back ears
   }
   // arms: slim upper arms, thick forearms with spiky fur cuffs, big three-fingered fists
   const arms = [-1, 1].map(s => {
-    const p = new THREE.Group(); p.position.set(s * .44, .87, .05); p.rotation.x = -HUNCH; body.add(p);
-    lp(p, LP.ico, fur, 0, 0, 0, .11);
-    const ua = new THREE.Mesh(new THREE.CylinderGeometry(.075, .065, .44, 6), fur); ua.position.y = -.22; p.add(ua);
+    const p = new THREE.Group(); p.position.set(s * .32, .87, .03); p.rotation.x = -HUNCH; body.add(p);
+    lp(p, LP.ico, fur, 0, 0, 0, .075);
+    const ua = new THREE.Mesh(new THREE.CylinderGeometry(.052, .044, .44, 6), fur); ua.position.y = -.22; p.add(ua);
     const el = new THREE.Group(); el.position.y = -.44; p.add(el);
-    lp(el, LP.ico, fur, 0, 0, 0, .08);
-    const fa = new THREE.Mesh(new THREE.CylinderGeometry(.075, .105, .38, 7), fur); fa.position.y = -.19; el.add(fa);
-    for (let i = 0; i < 5; i++) { const a = i / 5 * 6.283; lp(el, LP.cone4, fur, Math.cos(a) * .1, -.3, Math.sin(a) * .1, .03, .07, .03, Math.sin(a) * .5, 0, -Math.cos(a) * .5); }   // fur cuff
-    lp(el, LP.dodec, muzzleM, 0, -.425, .02, .085, .05, .09);              // palm block
-    for (let i = 0; i < 3; i++) { const x = (i - 1) * .045;
-      lp(el, LP.ico, faceM, x, -.43, .09, .026, .022, .024);                // knuckle
-      const f1 = new THREE.Mesh(new THREE.CylinderGeometry(.021, .024, .07, 5), muzzleM); f1.position.set(x, -.47, .105); f1.rotation.x = .5; el.add(f1);
-      const f2 = new THREE.Mesh(new THREE.CylinderGeometry(.017, .021, .05, 5), muzzleM); f2.position.set(x, -.515, .125); f2.rotation.x = .9; el.add(f2); }
+    lp(el, LP.ico, fur, 0, 0, 0, .055);
+    const fa = new THREE.Mesh(new THREE.CylinderGeometry(.05, .064, .38, 7), fur); fa.position.y = -.19; el.add(fa);
+    for (let i = 0; i < 5; i++) { const a = i / 5 * 6.283; lp(el, LP.cone4, fur, Math.cos(a) * .064, -.31, Math.sin(a) * .064, .02, .05, .02, Math.sin(a) * .5, 0, -Math.cos(a) * .5); }   // fur cuff
+    lp(el, LP.dodec, muzzleM, 0, -.42, .02, .055, .035, .065);              // palm block
+    for (let i = 0; i < 3; i++) { const x = (i - 1) * .03;
+      lp(el, LP.ico, faceM, x, -.43, .07, .016, .014, .015);                // knuckle
+      const f1 = new THREE.Mesh(new THREE.CylinderGeometry(.013, .015, .07, 5), muzzleM); f1.position.set(x, -.465, .085); f1.rotation.x = .5; el.add(f1);
+      const f2 = new THREE.Mesh(new THREE.CylinderGeometry(.01, .013, .05, 5), muzzleM); f2.position.set(x, -.51, .105); f2.rotation.x = .9; el.add(f2); }
     return p;
   });
   const g = { group, body, fur, arms, head, mouth, crest };
@@ -1044,8 +1044,9 @@ function wearCos(g, id, slot) {   // put a cosmetic on a gorilla made by makeGor
   if (slot === 'hat' && g.crest) g.crest.visible = !COS[id];   // the crest tucks under hats
   const c = COS[id]; if (!c) return;
   const m = c.make();
-  if (slot === 'shirt') g.body.add(m);
-  else { if (slot === 'face') m.position.set(0, .04, .27); else { m.position.set(0, .22, 0); m.scale.setScalar(1.15); } g.head.add(m); }
+  const slim = !!g.crest;   // the slim Wild Gorillaz model needs smaller clothes
+  if (slot === 'shirt') { g.body.add(m); if (slim) { m.scale.set(.66, .92, .66); m.position.set(0, .03, -.02); } }
+  else { if (slot === 'face') { if (slim) { m.position.set(0, .03, .2); m.scale.setScalar(.72); } else m.position.set(0, .04, .27); } else { m.position.set(0, slim ? .19 : .22, 0); m.scale.setScalar(slim ? .82 : 1.15); } g.head.add(m); }
   g.slots[slot] = m; if (slot === 'hat') g.hat = m;
   (g.wearIds = g.wearIds || {})[slot] = id;
 }
