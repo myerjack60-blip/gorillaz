@@ -755,11 +755,16 @@ function makeGorillaWild(color, silver) {
     seg(el, fur, .064, .074, .38, -.19);
     part(el, fur, 0, -.385, .0, .06, .045, .06);                            // furry back of the hand
     part(el, skinMat, 0, -.42, .025, .05, .035, .07);                       // palm
-    for (let i = 0; i < 3; i++) { const x = (i - 1) * .032, l = i === 1 ? 1.08 : .95;
+    for (let i = 0; i < 2; i++) { const x = s * (.012 - i * .03) * -1 + s * .004, l = i ? .95 : 1.06;   // two fingers
       part(el, knuckleMat, x, -.425, .075, .017, .015, .016);
       part(el, skinMat, x, -.45, .09 * l + .01, .014, .014, .024 * l);
-      part(el, skinMat, x * 1.05, -.472, .112 * l + .01, .012, .012, .018 * l);
-      part(el, nailMat, x * 1.05, -.468, .124 * l + .01, .008, .003, .009); }
+      part(el, skinMat, x, -.472, .112 * l + .01, .012, .012, .018 * l);
+      part(el, nailMat, x, -.468, .124 * l + .01, .008, .003, .009); }
+    { const tx = -s * .05;   // the thumb, on the inner side of the hand
+      part(el, fur, tx * .8, -.41, .03, .022, .02, .026);
+      const t1 = part(el, skinMat, tx, -.432, .06, .014, .014, .022); t1.rotation.y = -s * .6;
+      const t2 = part(el, skinMat, tx * 1.12, -.448, .08, .012, .012, .016); t2.rotation.y = -s * .6;
+      part(el, nailMat, tx * 1.12, -.442, .088, .007, .003, .008); }
     return p;
   });
   const g = { group, body, fur, arms, head, mouth, crest, chest };
@@ -3211,6 +3216,7 @@ const handMat = furMat(me.color);
 const handSkin = new THREE.MeshLambertMaterial({ color: 0x2a2420 });
 const segGeo = [.0098, .0086, .0074].map((r, k) => new THREE.CapsuleGeometry(r, [.022, .016, .011][k], 4, 10));
 const tuftGeo2 = new THREE.ConeGeometry(.007, .024, 5);
+const THUMB_R = [.0105, .0088];
 function makeHand(fm = handMat) {
   const g = new THREE.Group();
   part(g, fm, 0, .011, .022, .033, .019, .058);          // furry back of hand
@@ -3218,32 +3224,36 @@ function makeHand(fm = handMat) {
   for (let i = 0; i < 6; i++) { const t = new THREE.Mesh(tuftGeo2, fm); t.position.set(-.025 + i * .01, .02 + (i % 2) * .004, .07 + (i % 3) * .008); t.rotation.set(-1.9 + (i % 2) * .3, 0, (i - 2.5) * .12); g.add(t); }   // fur tufts
   part(g, handSkin, 0, -.004, .01, .03, .015, .052);     // leathery palm
   for (const [x, z, r] of [[-.013, -.02, .009], [.013, -.02, .009], [0, .028, .013]]) part(g, knuckleMat, x, -.016, z, r, .003, r);   // palm pads
-  for (let i = 0; i < 3; i++) {
-    const x = (i - 1) * .02, len = i === 1 ? 1.1 : .94, splay = (i - 1) * .12;
-    part(g, knuckleMat, x, .004, -.034, .0115, .009, .011);   // knuckle
-    const finger = new THREE.Group(); finger.position.set(x, -.002, -.04); finger.rotation.y = -splay; g.add(finger);
+  // two fingers and a thumb on the inner side (this is a right hand; the left hand is mirrored)
+  const digit = (x, y, z, yawTurn, lens, curls, rs, knuckle) => {
+    if (knuckle) part(g, knuckleMat, x, y + .006, z + .006, .0115, .009, .011);
+    const finger = new THREE.Group(); finger.position.set(x, y, z); finger.rotation.y = yawTurn; g.add(finger);
     let node = finger;
-    [.2, .38, .32].forEach((curl, k) => {
+    curls.forEach((curl, k) => {
       const seg = new THREE.Group(); seg.rotation.x = -curl; node.add(seg);
-      const L = [.034, .026, .019][k] * len, r = [.0098, .0086, .0074][k];
-      const m = new THREE.Mesh(segGeo[k], handSkin); m.rotation.x = -Math.PI / 2; m.position.z = -L / 2; m.scale.y = L / ([.022, .016, .011][k] + r * 2); seg.add(m);
-      if (k) part(seg, handSkin, 0, 0, 0, r * 1.04);    // joint
-      if (k === 2) part(seg, nailMat, 0, r * .72, -L * .62, r * .78, r * .28, r * 1.05);   // nail
+      const L = lens[k], r = rs[k];
+      const m = new THREE.Mesh(segGeo[Math.min(k + (rs === THUMB_R ? 1 : 0), 2)], handSkin); m.rotation.x = -Math.PI / 2; m.position.z = -L / 2; m.scale.set(r / [.0098, .0086, .0074][Math.min(k + (rs === THUMB_R ? 1 : 0), 2)], L / ([.022, .016, .011][Math.min(k + (rs === THUMB_R ? 1 : 0), 2)] + r * 2), r / [.0098, .0086, .0074][Math.min(k + (rs === THUMB_R ? 1 : 0), 2)]); seg.add(m);
+      if (k) part(seg, handSkin, 0, 0, 0, r * 1.04);
+      if (k === curls.length - 1) part(seg, nailMat, 0, r * .72, -L * .62, r * .78, r * .28, r * 1.05);
       const next = new THREE.Group(); next.position.z = -L; seg.add(next); node = next;
     });
-  }
+  };
+  digit(-.002, -.002, -.04, .04, [.037, .028, .02], [.2, .38, .32], [.0098, .0086, .0074], true);
+  digit(.02, -.002, -.038, -.08, [.033, .025, .018], [.2, .38, .32], [.0094, .0082, .0071], true);
+  digit(-.028, -.008, -.008, .5, [.028, .021], [.45, .45], THUMB_R, false);    // the thumb
+  part(g, fm, -.026, .002, .005, .016, .014, .022);                         // thumb muscle pad
   return g;
 }
 function paintHands() { handMat.color.set(player.infected ? LAVA : player.iced ? ICE : me.color); handMat.emissive.set(player.infected ? 0x3a1000 : player.iced ? 0x10304a : 0); }
 // desktop hands (on camera)
-const dHands = [-1, 1].map(s => { const h = makeHand(); h.scale.setScalar(1.6); h.position.set(s * .26, -.3, -.5); h.visible = false; h.traverse(c => c.layers.set(4)); camera.add(h); return h; });
+const dHands = [-1, 1].map(s => { const h = makeHand(); h.scale.set(1.6 * s, 1.6, 1.6); h.position.set(s * .26, -.3, -.5); h.visible = false; h.traverse(c => c.layers.set(4)); camera.add(h); return h; });
 camera.layers.enable(4);   // layer 4 = things only your own eyes see
 // VR hands
 const hands = [0, 1].map(i => {
   const grip = renderer.xr.getControllerGrip(i); rig.add(grip);
   const mesh = makeHand(); mesh.visible = false; scene.add(mesh);
   const h = { grip, mesh, src: null, active: false, anch: false, anchor: new V3(), world: new V3(), lastT: new V3() };
-  grip.addEventListener('connected', e => { h.src = e.data; h.active = !!e.data.gripSpace; });
+  grip.addEventListener('connected', e => { h.src = e.data; h.active = !!e.data.gripSpace; h.mesh.scale.x = e.data.handedness === 'left' ? -1 : 1; });
   grip.addEventListener('disconnected', () => { h.src = null; h.active = false; h.anch = false; });
   return h;
 });
@@ -4176,7 +4186,7 @@ function makeRemote(id, look) {
   const g = makeGorilla(look.color || '#3b2a20'); g.arms.forEach(a => a.visible = false); scene.add(g.group);
   const r = { isRemote: true, id, name: look.name || 'Gorilla', color: look.color, badges: look.badges || [], wear: {}, g, infected: false, iced: false, stun: 0,
     pos: new V3(0, -50, 0), head: new V3(0, -50, 0), hands: [new V3(), new V3()], tgt: null, yaw: 0, pts: null, lastSeen: performance.now(), lookKey: '' };
-  r.hm = [0, 1].map(() => { const h = makeHand(g.fur); scene.add(h); return h; });
+  r.hm = [0, 1].map(i => { const h = makeHand(g.fur); if (!i) h.scale.x = -1; scene.add(h); return h; });
   r.seg = [0, 1].map(() => { const m = new THREE.Mesh(new THREE.CylinderGeometry(1, 1, 1, 8), g.fur); scene.add(m); return m; });
   r.pts = [[r.head, .7], [r.hands[0], .55], [r.hands[1], .55]];
   setLook(r, look); remotes.set(id, r); refreshEnts(); return r;
