@@ -693,6 +693,7 @@ const furTex = canvasTex(128, 128, (g, w, h) => {
   }
 }, [3, 3]);
 const furMat = color => new THREE.MeshLambertMaterial({ color, map: furTex });
+const knuckleMat = new THREE.MeshLambertMaterial({ color: 0x3a312a }), nailMat = new THREE.MeshPhongMaterial({ color: 0x6a6058, shininess: 60, specular: 0x333333 });
 const skinMat = new THREE.MeshLambertMaterial({ color: 0x2a2420 }), muzzleMat = new THREE.MeshLambertMaterial({ color: 0x3a322c });
 const blackMat = new THREE.MeshBasicMaterial({ color: 0x0a0807 }), eyeMat = new THREE.MeshBasicMaterial({ color: 0x24140a }), glintMat = new THREE.MeshBasicMaterial({ color: 0xffffff });
 const silverMat = furMat('#a9a9a6');
@@ -726,8 +727,14 @@ function makeGorilla(color, silver) {
     const el = new THREE.Group(); el.position.y = -.46; p.add(el);
     part(el, fur, 0, 0, 0, .075);
     seg(el, fur, .07, .06, .42, -.21);                 // skinny forearm
-    part(el, skinMat, 0, -.44, .02, .05, .045, .085);   // skinny knuckle hand
-    for (let i = 0; i < 3; i++) { part(el, skinMat, -.026 + i * .026, -.47, .085, .016, .016, .04); part(el, skinMat, -.026 + i * .026, -.5, .112, .014, .014, .026); }   // three fingers
+    part(el, fur, 0, -.415, .0, .052, .05, .07);        // furry back of the hand
+    part(el, skinMat, 0, -.445, .025, .047, .04, .08);  // leathery palm
+    for (let i = 0; i < 3; i++) { const x = (i - 1) * .027, l = i === 1 ? 1.08 : .95;
+      part(el, knuckleMat, x, -.44, .085, .019, .016, .017);                                 // knuckle
+      part(el, skinMat, x, -.463, .1 * l + .01, .0155, .0155, .026 * l);                       // finger: three tapered bones
+      part(el, skinMat, x * 1.05, -.486, .124 * l + .01, .0135, .0135, .02 * l);
+      part(el, skinMat, x * 1.08, -.505, .14 * l + .01, .0115, .0115, .015 * l);
+      part(el, nailMat, x * 1.08, -.497, .148 * l + .01, .009, .0035, .01); }               // nail
     return p;
   });
   return { group, body, fur, arms, head, mouth };
@@ -3104,15 +3111,30 @@ const allEnts = () => mode === 'menu' ? bots : [player, ...bots, ...(window.__ne
 const P = new V3(0, 1, -14), vel = new V3();
 let yaw = 0, pitch = 0, air = 0;
 const handMat = furMat(me.color);
-const fingerGeo = new THREE.CapsuleGeometry(.0085, .036, 3, 8);
-function makeHand(fm = handMat) {   // skinny hand with three long fingers
+// realistic three-fingered hands: furry back and wrist, leathery palm with pads, knuckles, tapered fingers with joints and nails
+const handSkin = new THREE.MeshLambertMaterial({ color: 0x2a2420 });
+const segGeo = [.0098, .0086, .0074].map((r, k) => new THREE.CapsuleGeometry(r, [.022, .016, .011][k], 4, 10));
+const tuftGeo2 = new THREE.ConeGeometry(.007, .024, 5);
+function makeHand(fm = handMat) {
   const g = new THREE.Group();
-  part(g, fm, 0, .01, .02, .034, .02, .06);        // furry back of hand
-  part(g, skinMat, 0, -.003, .008, .031, .016, .055);  // leathery palm
+  part(g, fm, 0, .011, .022, .033, .019, .058);          // furry back of hand
+  part(g, fm, 0, .006, .082, .034, .026, .026);          // fur around the wrist
+  for (let i = 0; i < 6; i++) { const t = new THREE.Mesh(tuftGeo2, fm); t.position.set(-.025 + i * .01, .02 + (i % 2) * .004, .07 + (i % 3) * .008); t.rotation.set(-1.9 + (i % 2) * .3, 0, (i - 2.5) * .12); g.add(t); }   // fur tufts
+  part(g, handSkin, 0, -.004, .01, .03, .015, .052);     // leathery palm
+  for (const [x, z, r] of [[-.013, -.02, .009], [.013, -.02, .009], [0, .028, .013]]) part(g, knuckleMat, x, -.016, z, r, .003, r);   // palm pads
   for (let i = 0; i < 3; i++) {
-    const x = -.019 + i * .019, long = i === 1 ? 1.12 : 1;
-    const a = new THREE.Mesh(fingerGeo, skinMat); a.position.set(x, -.006, -.078 * long); a.rotation.x = -Math.PI / 2 + .2; a.scale.y = long; g.add(a);
-    const b = new THREE.Mesh(fingerGeo, skinMat); b.position.set(x, -.02, -.118 * long); b.rotation.x = -Math.PI / 2 + .75; b.scale.set(.92, .8, .92); g.add(b);
+    const x = (i - 1) * .02, len = i === 1 ? 1.1 : .94, splay = (i - 1) * .12;
+    part(g, knuckleMat, x, .004, -.034, .0115, .009, .011);   // knuckle
+    const finger = new THREE.Group(); finger.position.set(x, -.002, -.04); finger.rotation.y = -splay; g.add(finger);
+    let node = finger;
+    [.2, .38, .32].forEach((curl, k) => {
+      const seg = new THREE.Group(); seg.rotation.x = -curl; node.add(seg);
+      const L = [.034, .026, .019][k] * len, r = [.0098, .0086, .0074][k];
+      const m = new THREE.Mesh(segGeo[k], handSkin); m.rotation.x = -Math.PI / 2; m.position.z = -L / 2; m.scale.y = L / ([.022, .016, .011][k] + r * 2); seg.add(m);
+      if (k) part(seg, handSkin, 0, 0, 0, r * 1.04);    // joint
+      if (k === 2) part(seg, nailMat, 0, r * .72, -L * .62, r * .78, r * .28, r * 1.05);   // nail
+      const next = new THREE.Group(); next.position.z = -L; seg.add(next); node = next;
+    });
   }
   return g;
 }
