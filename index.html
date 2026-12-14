@@ -697,10 +697,74 @@ const knuckleMat = new THREE.MeshLambertMaterial({ color: 0x3a312a }), nailMat =
 const skinMat = new THREE.MeshLambertMaterial({ color: 0x2a2420 }), muzzleMat = new THREE.MeshLambertMaterial({ color: 0x3a322c });
 const blackMat = new THREE.MeshBasicMaterial({ color: 0x0a0807 }), eyeMat = new THREE.MeshBasicMaterial({ color: 0x24140a }), glintMat = new THREE.MeshBasicMaterial({ color: 0xffffff });
 const silverMat = furMat('#a9a9a6');
+let GSTYLE = 'wild';   // the gorilla look: 'classic', 'toon' or 'grumpy'
+const sphLow = new THREE.IcosahedronGeometry(1, 2);
+const eyeWhite = new THREE.MeshBasicMaterial({ color: 0xf4efe6 }), faceToon = new THREE.MeshLambertMaterial({ color: 0x8a6a56, flatShading: true }), muzzleToon = new THREE.MeshLambertMaterial({ color: 0xa8846a, flatShading: true }), faceGrumpy = new THREE.MeshLambertMaterial({ color: 0x4a3c34, flatShading: true });
+const tuftCurl = new THREE.TorusGeometry(.085, .034, 6, 12, 2.4);
+const smileArc = new THREE.TorusGeometry(.05, .008, 4, 12, Math.PI);
 function part(parent, mat, x, y, z, sx, sy, sz) { const m = new THREE.Mesh(sph, mat); m.position.set(x, y, z); m.scale.set(sx, sy ?? sx, sz ?? sx); parent.add(m); return m; }
 function seg(parent, mat, r1, r2, len, y) { const m = new THREE.Mesh(new THREE.CylinderGeometry(r1, r2, len, 12), mat); m.position.y = y; parent.add(m); return m; }
 const HUNCH = .28;
+// ===== the Wild Gorillaz model: chunky low-poly, flat faces, original head and body =====
+const LP = { ico: new THREE.IcosahedronGeometry(1, 1), dodec: new THREE.DodecahedronGeometry(1, 0), box: new THREE.BoxGeometry(1, 1, 1), cone5: new THREE.ConeGeometry(1, 1, 5), cone4: new THREE.ConeGeometry(1, 1, 4) };
+const amberMat = new THREE.MeshBasicMaterial({ color: 0xffb02e }), fangMat = new THREE.MeshLambertMaterial({ color: 0xf2ead8, flatShading: true });
+function makeGorillaWild(color, silver) {
+  const flat = c => new THREE.MeshLambertMaterial({ color: c, flatShading: true });
+  const fur = flat(color), base = new THREE.Color(color);
+  const shades = [[.66, '#120818'], [.32, '#0d0612'], [.18, '#ffffff']];   // face (dark plum), chest (deep), back stripe (light)
+  const faceM = flat(base.clone().lerp(new THREE.Color(shades[0][1]), shades[0][0])), chestM = flat(base.clone().lerp(new THREE.Color(shades[1][1]), shades[1][0])), stripeM = silver ? flat(0xb8b8c0) : flat(base.clone().lerp(new THREE.Color('#ffffff'), .35));
+  const muzzleM = flat(base.clone().lerp(new THREE.Color('#2a1a2e'), .45).lerp(new THREE.Color('#ffffff'), .12));
+  const lp = (parent, geo, mat, x, y, z, sx, sy, sz, rx = 0, ry = 0, rz = 0) => { const m = new THREE.Mesh(geo, mat); m.position.set(x, y, z); m.scale.set(sx, sy ?? sx, sz ?? sx); m.rotation.set(rx, ry, rz); parent.add(m); return m; };
+  const group = new THREE.Group(), body = new THREE.Group(); group.add(body); body.rotation.x = HUNCH;
+  // torso: a round base (no legs), a barrel chest and high, hunched shoulders
+  lp(body, LP.ico, fur, 0, .42, -.03, .29, .24, .27);
+  lp(body, LP.ico, fur, 0, .66, 0, .35, .32, .31);
+  lp(body, LP.ico, fur, 0, .89, -.03, .47, .19, .3);
+  lp(body, LP.ico, fur, 0, .99, -.12, .22, .17, .2);                       // the hump behind the neck
+  for (const s of [-1, 1]) lp(body, LP.dodec, chestM, s * .115, .74, .235, .13, .11, .06, 0, s * .35, 0);   // two flat chest plates
+  lp(body, LP.dodec, chestM, 0, .58, .25, .16, .1, .05);                    // belly plate
+  lp(body, LP.dodec, stripeM, 0, .74, -.29, .11, .26, .07);                 // the Wild Gorillaz back stripe
+  lp(body, LP.dodec, stripeM, 0, .5, -.27, .08, .14, .06);
+  // head: wide and boxy, with a swept-back crest, a heavy brow shelf, small amber eyes and a broad snout
+  const head = new THREE.Group(); head.position.set(0, 1.05, .22); head.rotation.x = -HUNCH; head.scale.setScalar(.9); body.add(head);
+  lp(head, LP.ico, fur, 0, 0, -.01, .27, .22, .25);
+  const crest = new THREE.Group(); head.add(crest);
+  lp(crest, LP.cone5, fur, 0, .21, -.08, .11, .27, .11, -.7, 0, 0);
+  lp(crest, LP.cone5, stripeM, 0, .3, -.17, .055, .1, .055, -.7, 0, 0);
+  lp(head, LP.ico, faceM, 0, -.03, .16, .19, .16, .1);                    // face
+  for (const s of [-1, 1]) lp(head, LP.box, faceM, s * .075, .075, .225, .13, .045, .07, .15, 0, s * -.22);   // angled brow shelf
+  lp(head, LP.dodec, muzzleM, 0, -.115, .215, .16, .085, .105);            // broad snout
+  lp(head, LP.box, chestM, 0, -.06, .3, .1, .028, .035);                    // flat nose
+  for (const s of [-1, 1]) lp(head, LP.box, new THREE.MeshBasicMaterial({ color: 0x0a0607 }), s * .025, -.068, .318, .02, .008, .01);   // nostril slits
+  const mouth = lp(head, LP.box, new THREE.MeshBasicMaterial({ color: 0x0a0607 }), 0, -.165, .3, .14, .009, .012);
+  for (const s of [-1, 1]) {
+    lp(head, LP.ico, amberMat, s * .088, .03, .232, .021, .018, .01);       // small amber eyes, set wide
+    lp(head, LP.ico, new THREE.MeshBasicMaterial({ color: 0x0a0607 }), s * .088, .029, .241, .009, .011, .006);
+    lp(head, LP.cone4, fangMat, s * .042, -.152, .305, .011, .028, .011);  // two little lower fangs
+    lp(head, LP.ico, faceM, s * .245, -.03, -.03, .04, .055, .028, 0, s * .4, 0);   // small swept-back ears
+  }
+  // arms: slim upper arms, thick forearms with spiky fur cuffs, big three-fingered fists
+  const arms = [-1, 1].map(s => {
+    const p = new THREE.Group(); p.position.set(s * .44, .87, .05); p.rotation.x = -HUNCH; body.add(p);
+    lp(p, LP.ico, fur, 0, 0, 0, .11);
+    const ua = new THREE.Mesh(new THREE.CylinderGeometry(.075, .065, .44, 6), fur); ua.position.y = -.22; p.add(ua);
+    const el = new THREE.Group(); el.position.y = -.44; p.add(el);
+    lp(el, LP.ico, fur, 0, 0, 0, .08);
+    const fa = new THREE.Mesh(new THREE.CylinderGeometry(.075, .105, .38, 7), fur); fa.position.y = -.19; el.add(fa);
+    for (let i = 0; i < 5; i++) { const a = i / 5 * 6.283; lp(el, LP.cone4, fur, Math.cos(a) * .1, -.3, Math.sin(a) * .1, .03, .07, .03, Math.sin(a) * .5, 0, -Math.cos(a) * .5); }   // fur cuff
+    lp(el, LP.dodec, muzzleM, 0, -.425, .02, .085, .05, .09);              // palm block
+    for (let i = 0; i < 3; i++) { const x = (i - 1) * .045;
+      lp(el, LP.ico, faceM, x, -.43, .09, .026, .022, .024);                // knuckle
+      const f1 = new THREE.Mesh(new THREE.CylinderGeometry(.021, .024, .07, 5), muzzleM); f1.position.set(x, -.47, .105); f1.rotation.x = .5; el.add(f1);
+      const f2 = new THREE.Mesh(new THREE.CylinderGeometry(.017, .021, .05, 5), muzzleM); f2.position.set(x, -.515, .125); f2.rotation.x = .9; el.add(f2); }
+    return p;
+  });
+  const g = { group, body, fur, arms, head, mouth, crest };
+  g.tint = c => { const b = new THREE.Color(c); fur.color.copy(b); faceM.color.copy(b.clone().lerp(new THREE.Color('#120818'), .66)); chestM.color.copy(b.clone().lerp(new THREE.Color('#0d0612'), .32)); muzzleM.color.copy(b.clone().lerp(new THREE.Color('#2a1a2e'), .45).lerp(new THREE.Color('#ffffff'), .12)); if (!silver) stripeM.color.copy(b.clone().lerp(new THREE.Color('#ffffff'), .35)); };
+  return g;
+}
 function makeGorilla(color, silver) {
+  if (GSTYLE === 'wild') return makeGorillaWild(color, silver);
   const fur = furMat(color), group = new THREE.Group(), body = new THREE.Group(); group.add(body); body.rotation.x = HUNCH;
   part(body, fur, 0, .45, -.02, .3, .27, .28);       // rounded rump (no legs)
   part(body, fur, 0, .68, 0, .36, .32, .32);         // torso
@@ -708,17 +772,43 @@ function makeGorilla(color, silver) {
   if (silver) part(body, silverMat, 0, .7, -.16, .31, .26, .19);
   part(body, skinMat, 0, .74, .23, .21, .19, .09);   // bare chest
   const head = new THREE.Group(); head.position.set(0, .99, .2); head.rotation.x = -HUNCH; head.scale.setScalar(.78); body.add(head);
-  part(head, fur, 0, 0, 0, .24, .25, .24);
-  part(head, fur, 0, .17, -.05, .12, .15, .18);      // sagittal crest
-  part(head, skinMat, 0, -.02, .15, .19, .18, .12);  // face
-  part(head, skinMat, 0, .08, .21, .21, .05, .08);   // heavy brow
-  part(head, muzzleMat, 0, -.1, .22, .145, .1, .1);  // muzzle
-  const mouth = part(head, blackMat, 0, -.155, .275, .07, .008, .012); // mouth
-  for (const s of [-1, 1]) {
-    part(head, blackMat, s * .035, -.07, .31, .022, .016, .012);  // nostrils
-    part(head, eyeMat, s * .075, .03, .245, .026);                // deep-set eyes
-    part(head, glintMat, s * .075 + .009, .04, .267, .006);
-    part(head, skinMat, s * .22, 0, 0, .035, .05, .025);          // ears
+  let mouth;
+  const style = GSTYLE;
+  if (style === 'classic') {
+    part(head, fur, 0, 0, 0, .24, .25, .24);
+    part(head, fur, 0, .17, -.05, .12, .15, .18);      // sagittal crest
+    part(head, skinMat, 0, -.02, .15, .19, .18, .12);  // face
+    part(head, skinMat, 0, .08, .21, .21, .05, .08);   // heavy brow
+    part(head, muzzleMat, 0, -.1, .22, .145, .1, .1);  // muzzle
+    mouth = part(head, blackMat, 0, -.155, .275, .07, .008, .012); // mouth
+    for (const s of [-1, 1]) {
+      part(head, blackMat, s * .035, -.07, .31, .022, .016, .012);  // nostrils
+      part(head, eyeMat, s * .075, .03, .245, .026);                // deep-set eyes
+      part(head, glintMat, s * .075 + .009, .04, .267, .006);
+      part(head, skinMat, s * .22, 0, 0, .035, .05, .025);          // ears
+    }
+  } else {
+    const grumpy = style === 'grumpy', lp = (m, x, y, z, sx, sy, sz) => { const o = part(head, m, x, y, z, sx, sy, sz); o.geometry = sphLow; return o; };
+    lp(fur, 0, 0, 0, .25, .25, .24);
+    // the Wild Gorillas tuft: a little banana-shaped curl of fur on top
+    const tuft = new THREE.Mesh(tuftCurl, fur); tuft.position.set(-.03, .2, .03); tuft.rotation.set(0, 0, .35); head.add(tuft);
+    if (grumpy) lp(fur, 0, .15, -.06, .14, .16, .19);
+    const face = grumpy ? faceGrumpy : faceToon;
+    lp(face, 0, -.03, .155, .18, .17, .11);
+    lp(grumpy ? fur : face, 0, grumpy ? .07 : .085, .205, .2, grumpy ? .062 : .045, .08);   // brow ridge
+    lp(grumpy ? muzzleMat : muzzleToon, 0, -.1, .22, .135, .095, .1);                        // muzzle
+    for (const s of [-1, 1]) {
+      part(head, eyeWhite, s * .068, .025, .247, .021, .019, .012);                  // small eyes
+      part(head, blackMat, s * .068, .023, .258, .0105);
+      part(head, glintMat, s * .068 + .004, .029, .2665, .0032);
+      if (grumpy) { const lid = part(head, fur, s * .068, .04, .25, .026, .013, .016); lid.rotation.z = s * .25; }   // heavy, grumpy eyelids
+      part(head, blackMat, s * .03, -.07, .312, .018, .013, .01);                    // nostrils
+      lp(face, s * .225, 0, 0, .04, .055, .025);                                      // ears
+    }
+    mouth = new THREE.Mesh(smileArc, blackMat); mouth.position.set(0, grumpy ? -.165 : -.13, .285); mouth.rotation.z = grumpy ? 0 : Math.PI; mouth.scale.setScalar(grumpy ? .8 : 1); head.add(mouth);
+    // two-tone fur: a lighter belly patch (toon) or a silver saddle (grumpy)
+    if (!grumpy) { const belly = part(body, furMat(new THREE.Color(color).lerp(new THREE.Color('#ffe8c8'), .18)), 0, .5, .14, .26, .2, .17); belly.geometry = sphLow; }
+    else part(body, silverMat, 0, .7, -.16, .31, .26, .19);
   }
   const arms = [-1, 1].map(s => {
     const p = new THREE.Group(); p.position.set(s * .42, .88, .04); p.rotation.x = -HUNCH; body.add(p);
@@ -767,7 +857,7 @@ function addBot(name) {
 }
 function removeBot(b) { scene.remove(b.g.group); bots.splice(bots.indexOf(b), 1); }
 for (let i = 0; i < CONFIG.bots; i++) addBot();
-function paintBot(b) { b.g.fur.color.set(b.infected ? LAVA : b.iced ? ICE : b.color); b.g.fur.emissive.set(b.infected ? 0x3a1000 : b.iced ? 0x10304a : 0x000000); }
+function paintBot(b) { b.g.fur.color.set(b.infected ? LAVA : b.iced ? ICE : b.color); b.g.tint?.(b.infected ? LAVA : b.iced ? ICE : b.color); b.g.fur.emissive.set(b.infected ? 0x3a1000 : b.iced ? 0x10304a : 0x000000); }
 
 // ================= MORE MAP: tunnels, desert, snow peak, shop + neon city =================
 function neon(text, color, w, h, bg = 'rgba(0,0,0,0)') {
@@ -951,6 +1041,7 @@ const SHOP_HATS = SHOP_ITEMS;   // everything you can buy
 function wearCos(g, id, slot) {   // put a cosmetic on a gorilla made by makeGorilla
   slot = slot || (id ? slotOf(id) : 'hat'); g.slots = g.slots || {};
   const old = g.slots[slot]; if (old) { old.parent && old.parent.remove(old); g.slots[slot] = null; if (g.wearIds) g.wearIds[slot] = null; }
+  if (slot === 'hat' && g.crest) g.crest.visible = !COS[id];   // the crest tucks under hats
   const c = COS[id]; if (!c) return;
   const m = c.make();
   if (slot === 'shirt') g.body.add(m);
@@ -2325,7 +2416,7 @@ function poseAvatar() {   // your gorilla body for mirrors and photos
   avatar.arms.forEach(a => a.visible = mode !== 'vr');
   if (mode === 'vr') avatar.group.position.set(headW.x - Math.sin(ay) * .465, headW.y - .9, headW.z - Math.cos(ay) * .465);
   else avatar.group.position.set(pf.x, pf.y, pf.z);
-  avatar.fur.color.set(player.infected ? LAVA : player.iced ? ICE : me.color);
+  avatar.fur.color.set(player.infected ? LAVA : player.iced ? ICE : me.color); avatar.tint?.(player.infected ? LAVA : player.iced ? ICE : me.color);
 }
 function renderMirror(m) {
   const xr = renderer.xr.enabled, prev = renderer.getRenderTarget();
