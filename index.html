@@ -767,7 +767,7 @@ function makeGorillaWild(color, silver) {
       part(el, nailMat, tx * 1.12, -.442, .088, .007, .003, .008); }
     return p;
   });
-  const g = { group, body, fur, arms, head, mouth, crest, chest };
+  const g = { group, body, fur, arms, head, mouth, crest, chest, ik: arms.map(p => p.children.find(c => c.isGroup)) };
   g.tint = c => { if (!silver) stripeM.color.copy(new THREE.Color(c).lerp(new THREE.Color('#ffffff'), .3)); };
   return g;
 }
@@ -3734,6 +3734,87 @@ function pickWander(b) {   // mostly stay in this area, sometimes go where the p
   randIn(zo, b.target); b.wanderT = zo === home ? 3 + Math.random() * 4 : 35;
 }
 const feetOf = e => e.isPlayer ? playerFeet().clone() : e.pos;
+
+// ================= VR-STYLE BOT ANIMATION =================
+// Bots move like real VR players: hands plant on the ground and push the body along, arms swing forward
+// to grab the next spot, they reach out when airborne, fidget with their hands when standing, and their
+// heads look around on their own (at nearby gorillas, or a quick glance somewhere).
+const IK_L1 = .44, IK_L2 = .43;
+const ikA = new V3(), ikB = new V3(), ikC = new V3(), ikM = new THREE.Matrix4(), ikM2 = new THREE.Matrix4(), ikQ = new THREE.Quaternion();
+const ikE1 = new V3(), ikE2 = new V3(), ikE3 = new V3(), ikF1 = new V3(), ikF2 = new V3(), ikF3 = new V3();
+// point the arm whose shoulder is p (child of body) so its palm reaches tgt (body space)
+function solveArm(p, el, tgt, s) {
+  ikA.copy(tgt).sub(p.position); let d = ikA.length();
+  d = Math.min(IK_L1 + IK_L2 - .002, Math.max(.12, d));
+  const cb = (IK_L1 * IK_L1 + IK_L2 * IK_L2 - d * d) / (2 * IK_L1 * IK_L2), bend = Math.PI - Math.acos(Math.max(-1, Math.min(1, cb)));
+  el.rotation.set(-bend, 0, 0);
+  // the wrist in the shoulder's own frame
+  ikE1.set(0, -IK_L1 - IK_L2 * Math.cos(bend), IK_L2 * Math.sin(bend)).normalize();
+  ikE2.set(0, 0, 1).addScaledVector(ikE1, -ikE1.z).normalize(); ikE3.crossVectors(ikE1, ikE2);
+  ikF1.copy(ikA).normalize();
+  ikF2.set(-s * .35, -.15, 1).addScaledVector(ikF1, -ikF1.dot(ikB.set(-s * .35, -.15, 1))).normalize();   // elbows out and back, hands bend forward
+  if (!isFinite(ikF2.x) || ikF2.lengthSq() < .01) ikF2.set(0, 1, 0).addScaledVector(ikF1, -ikF1.y).normalize();
+  ikF3.crossVectors(ikF1, ikF2);
+  ikM.makeBasis(ikF1, ikF2, ikF3); ikM2.makeBasis(ikE1, ikE2, ikE3).transpose();
+  ikM.multiply(ikM2); p.quaternion.setFromRotationMatrix(ikM);
+}
+// group space <-> world space for a gorilla standing at pos facing yaw
+const vrLocal = (out, w, pos, yaw) => { const x = w.x - pos.x, z = w.z - pos.z, c = Math.cos(yaw), sn = Math.sin(yaw); return out.set(c * x - sn * z, w.y - pos.y, sn * x + c * z); };
+const vrWorld = (out, l, pos, yaw) => { const c = Math.cos(yaw), sn = Math.sin(yaw); return out.set(pos.x + c * l.x + sn * l.z, pos.y + l.y, pos.z - sn * l.x + c * l.z); };
+function vrAnim(b, dt, hs, air, chasing, lookAt) {
+  const g = b.g; if (!g.ik) return false;
+  const T = performance.now() / 1000;
+  if (!b.vr) b.vr = { h: [0, 1].map(i => ({ mode: 'swing', t: i * .5, w: new V3(), from: new V3(.3, .4, .3), cur: new V3((i ? 1 : -1) * .3, .45, .35) })), look: 0, pitch: 0, lookT: 0, gl: 0, glT: 0, wave: -1, waveT: 3 + Math.random() * 6, seed: Math.random() * 9 };
+  const v = b.vr, pos = b.pos, yaw = b.yaw, moving = hs > .45 && !air;
+  const rate = Math.max(3.2, hs * 1.6) * (chasing ? 1.25 : 1);
+  v.waveT -= dt; if (v.waveT <= 0) { v.wave = hs < .3 && Math.random() < .5 ? (Math.random() < .5 ? 0 : 1) : -1; v.waveT = v.wave >= 0 ? 1.6 : 3 + Math.random() * 7; }
+  if (hs > .3 || air) v.wave = -1;
+  g.ik.forEach((el, i) => {
+    const s = i ? 1 : -1, h = v.h[i], tgt = ikC;
+    if (air) {   // reaching out for the next grab
+      tgt.set(s * (.58 + Math.sin(T * 7 + i) * .06), 1.15 + Math.sin(T * 5 + i * 2) * .14, .72 + Math.cos(T * 6 + i) * .08);
+      if (h.mode === 'plant') { h.mode = 'swing'; h.t = i * .5; h.from.copy(h.cur); }
+    } else if (moving) {
+      if (h.mode === 'plant') {
+        vrLocal(tgt, h.w, pos, yaw);
+        if (tgt.z < -.12 || Math.abs(tgt.x) > .75 || s * tgt.x < .1 || ikA.copy(tgt).sub(ikB.set(s * .32, .84, .27)).length() > .98) { h.mode = 'swing'; h.t = 0; h.from.copy(tgt); }
+      }
+      if (h.mode === 'swing') {
+        h.t += dt * rate * 2;
+        const k = Math.min(1, h.t), e = k * k * (3 - 2 * k), up = Math.sin(Math.PI * k) * (chasing ? .42 : .3);
+        tgt.set(L(h.from.x, s * .34, e), L(h.from.y, .07, e) + up, L(h.from.z, chasing ? .64 : .56, e));
+        if (h.t >= 1) { h.mode = 'plant'; tgt.y = .06; vrWorld(h.w, tgt, pos, yaw); }
+      }
+    } else {     // standing around: hands hover, fidget, and sometimes wave or scratch the head
+      h.mode = 'swing'; h.t = i * .5;
+      const sd = v.seed + i * 3.1;
+      tgt.set(s * (.4 + Math.sin(T * .9 + sd) * .05), .36 + Math.sin(T * 1.3 + sd) * .08, .56 + Math.sin(T * .7 + sd * 2) * .07);
+      if (v.wave === i) { const w = Math.min(1, (1.6 - v.waveT) * 3, v.waveT * 3); tgt.lerp(ikB.set(s * (.5 + Math.sin(T * 14) * .12), 1.45, .4), w); }
+      h.from.copy(h.cur);
+    }
+    const k = h.mode === 'plant' ? 1 : Math.min(1, dt * (air ? 10 : 20));
+    h.cur.lerp(tgt, k);
+    // group space -> body space (the body is only tipped forward), then aim the arm
+    const bx = g.body.rotation.x, c = Math.cos(-bx), sn = Math.sin(-bx), y = h.cur.y - g.body.position.y, z = h.cur.z;
+    ikA.set(h.cur.x, c * y - sn * z, sn * y + c * z);
+    solveArm(g.arms[i], el, ikA.clone(), s);
+  });
+  // the head moves on its own, like a real player's headset
+  v.lookT -= dt; v.glT -= dt;
+  let want = v.gl;
+  if (lookAt) { const dx = lookAt.x - pos.x, dz = lookAt.z - pos.z; let a = Math.atan2(dx, dz) - yaw; a = Math.atan2(Math.sin(a), Math.cos(a)); if (Math.abs(a) < 1.6) want = a; }
+  if (v.glT <= 0) { v.gl = (Math.random() - .5) * (moving ? .9 : 1.8); v.pitch = (Math.random() - .5) * .5; v.glT = .6 + Math.random() * 2.2; }
+  v.look += (Math.max(-1.1, Math.min(1.1, want)) - v.look) * Math.min(1, dt * 7);
+  g.head.rotation.set(-HUNCH * .8 + v.pitch * .6 + (air ? -.2 : 0), v.look, Math.sin(T * .8 + v.seed) * .06);
+  // the body leans into the run and rocks a little with each push
+  const push = (v.h[0].mode === 'plant' ? 1 : 0) - (v.h[1].mode === 'plant' ? 1 : 0);
+  g.body.rotation.x += (HUNCH * .75 + Math.min(.22, hs * .05) + (air ? -.12 : 0) - g.body.rotation.x) * Math.min(1, dt * 8);
+  g.body.rotation.z += (moving ? push * .06 : Math.sin(T * .6 + v.seed) * .02) - g.body.rotation.z * Math.min(1, dt * 6);
+  g.body.rotation.z = Math.max(-.12, Math.min(.12, g.body.rotation.z));
+  return true;
+}
+const L = (a, b, k) => a + (b - a) * k;
+function nearestTo(b) { let best = null, bd = 64; for (const e of allEnts()) { if (e === b) continue; const p = e.pos || (e.isPlayer ? P : null); if (!p) continue; const d = (p.x - b.pos.x) ** 2 + (p.z - b.pos.z) ** 2; if (d < bd) { bd = d; best = p; } } return best; }
 function updateBots(dt) {
   const ents = allEnts();
   for (const b of bots) {
@@ -3803,11 +3884,15 @@ function updateBots(dt) {
     if (hs > .3) b.yaw = lerpAng(b.yaw, Math.atan2(b.vel.x, b.vel.z), Math.min(1, dt * 8));
     g.group.rotation.y = b.yaw;
     b.phase += dt * (2 + hs * 2.5);
-    const sw = Math.sin(b.phase) * Math.min(1, hs / 3) * .9;
-    const up = b.air > .12 ? -2.2 : 0;
-    g.arms[0].rotation.x += ((up || sw) - HUNCH - g.arms[0].rotation.x) * Math.min(1, dt * 12);
-    g.arms[1].rotation.x += ((up || -sw) - HUNCH - g.arms[1].rotation.x) * Math.min(1, dt * 12);
-    g.body.rotation.x = HUNCH + Math.min(.2, hs * .05);
+    if (!g.group.visible) continue;
+    b.lookCd = (b.lookCd || 0) - dt; if (b.lookCd <= 0) { b.lookP = b.infected && b.chase ? feetOf(b.chase) : nearestTo(b); b.lookCd = .4 + Math.random() * .4; }
+    if (!vrAnim(b, dt, hs, b.air > .18, b.infected && !!b.chase, b.lookP)) {
+      const sw = Math.sin(b.phase) * Math.min(1, hs / 3) * .9;
+      const up = b.air > .12 ? -2.2 : 0;
+      g.arms[0].rotation.x += ((up || sw) - HUNCH - g.arms[0].rotation.x) * Math.min(1, dt * 12);
+      g.arms[1].rotation.x += ((up || -sw) - HUNCH - g.arms[1].rotation.x) * Math.min(1, dt * 12);
+      g.body.rotation.x = HUNCH + Math.min(.2, hs * .05);
+    }
   }
 }
 
@@ -4348,9 +4433,10 @@ function animateNetBots(dt) {
     const g = b.g; g.group.position.copy(b.pos); g.group.rotation.y = b.yaw;
     const z = zoneOf(b.pos.x, b.pos.z); g.group.visible = !GR[z] || GR[z].visible;
     const hs = Math.hypot(b.pos.x - before.x, b.pos.z - before.z) / Math.max(dt, 1e-3);
-    b.phase += dt * (2 + hs * 2.5); const sw = Math.sin(b.phase) * Math.min(1, hs / 3) * .9, up = b.air ? -2.2 : 0;
+    b.phase += dt * (2 + hs * 2.5);
+    if (!vrAnim(b, dt, hs, !!b.air, false, null)) { const sw = Math.sin(b.phase) * Math.min(1, hs / 3) * .9, up = b.air ? -2.2 : 0;
     g.arms[0].rotation.x += ((up || sw) - HUNCH - g.arms[0].rotation.x) * Math.min(1, dt * 12);
-    g.arms[1].rotation.x += ((up || -sw) - HUNCH - g.arms[1].rotation.x) * Math.min(1, dt * 12);
+    g.arms[1].rotation.x += ((up || -sw) - HUNCH - g.arms[1].rotation.x) * Math.min(1, dt * 12); }
   }
 }
 // ---- random public rooms: PUB01..PUB12. Join the first one that exists and has space, else host the first free one ----
