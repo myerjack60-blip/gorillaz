@@ -2130,6 +2130,7 @@ function buildTravelStone() {
   tt.position.set(0, 2.92, .03); PT.g.add(tt);
   ALLZ.forEach((zo, i) => { const col = i % 2, row = i >> 1;
     addButton(PT, col ? .48 : -.48, 2.66 - row * .19, .9, .16, { style: 'mode', font: 22, label: () => ZNAME[zo], lock: () => (me.places || saved.places || []).includes(zo) ? '' : 'NOT VISITED YET', why: () => 'Walk there once to unlock it', act: () => travelTo(zo) }); });
+  addButton(PT, 0, 1.12, 1.5, .15, { style: 'act', font: 26, label: 'GO TO THE WILD HUB', act: () => goMode('hub') });
 }
 
 // ---- the shop: big indoor hall with a glass wall to the neon city ----
@@ -5795,8 +5796,13 @@ function updateModes(dt, t) {
     p.disc.rotation.z -= dt * 1.4; p.disc.material.opacity = .75 + Math.sin(t * 3 + p.x) * .15; p.light.material.opacity = .28 + Math.sin(t * 4 + p.z) * .1;
     const a = p.pts.geometry.attributes.position; for (let i = 0; i < a.count; i++) { let y = a.getY(i) + dt * .9; if (y > 3.4) y = 0; a.setY(i, y); } a.needsUpdate = true;
     p.cd -= dt; if (p.cd > 0 || modeFade) continue;
-    const b = meBody(), lx = b.x - p.x, lz = b.z - p.z, c = Math.cos(p.ry), s = Math.sin(p.ry), u = lx * c - lz * s, n = lx * s + lz * c;
-    if (Math.abs(u) < 1.15 && Math.abs(n) < .55 && b.y < 3.6) { p.cd = 3; goMode(p.target); }
+    // walk (or reach) through the swirl: your body, or either VR hand, counts. Crossing the plane between frames counts too.
+    const c = Math.cos(p.ry), s = Math.sin(p.ry), test = q => { const lx = q.x - p.x, lz = q.z - p.z; return [lx * c - lz * s, lx * s + lz * c, q.y]; };
+    const pts = [meBody()]; if (mode === 'vr') for (const h of hands) if (h.active) pts.push(h.world);
+    let hit = false;
+    pts.forEach((q, i) => { const [u, n, y] = test(q), key = 'n' + i, prev = p[key]; p[key] = n;
+      if (Math.abs(u) < 1.35 && y < 3.8 && y > -1 && (Math.abs(n) < .9 || (prev != null && Math.sign(prev) !== Math.sign(n) && Math.abs(prev) < 3))) hit = true; });
+    if (hit) { p.cd = 3; p.n0 = p.n1 = p.n2 = null; goMode(p.target); }
   }
   // moving platforms carry you along
   for (const mv of MOVERS) {
