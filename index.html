@@ -139,6 +139,13 @@ const CONFIG = {
 // ================= PATCH NOTES (shown at the bottom of the start screen) =================
 // Every time you update the game, add a new entry at the TOP of this list.
 const PATCH_NOTES = [
+  { v: '2.0', date: 'Dec 15, 2026', title: 'Way More Stuff To Do',
+    added: ['ARCADE in the Wild Shop: Bonk-a-Bug (bonk the bugs as they light up, 30 seconds), the Slap-o-Meter (stop the bar at the top to ring the bell) and a free Prize Wheel spin every day',
+            'BOUNCE ZONE in the back of the Wild Shop with four trampolines',
+            'RING RUSH in 12 areas: fly through 8 rings in order, as fast as you can. Your best time in each area is saved',
+            'A TREASURE CHEST in each of those 12 areas. Open it for bananas, and it refills every day',
+            'Rope frames in Pirate Cove, Glow Grove, Candy Kingdom, Misty Swamp, Waterfall Canyon, Lost Temple, Haunted Hollow and Volcano Isle'],
+    changed: ['Ropes are better: they look like real braided rope, are easier to grab, swing higher, and fling you farther when you let go'] },
   { v: '1.9', date: 'Dec 15, 2026', title: 'Pets, Golden Gorilla Hunt and Night Time',
     added: ['Pets! A Parrot, Baby Gorilla, Frog, Firefly, Mini Ghost and Crab ride on your shoulder. Buy them in the shop, wear them from the new PETS tab in the wardrobe',
             'Golden Gorilla Hunt: a golden statue is hidden in every area. Check the hunt board by spawn, and find them all for a secret Golden Gorilla pet',
@@ -185,7 +192,7 @@ const load = () => { try { return JSON.parse(localStorage.getItem('wildgorillas.
 const saved = load();
 const me = { name: saved.name || ('Gorilla' + Math.floor(100 + Math.random() * 900)), color: saved.color || FUR[0], badges: new Set(saved.badges || []) };
 if (CONFIG.earlyAccess) me.badges.add('early');
-const save = () => { try { localStorage.setItem('wildgorillas.v1', JSON.stringify({ name: me.name, color: me.color, badges: [...me.badges], codes: me.codes, bananas: me.bananas, owned: [...me.owned], hat: me.hat, wear: me.wear, bans: me.bans, branch: !!me.branch, tut: !!me.tut, voice: me.voice !== false, used: me.used, qs: me.qs, found: [...me.found], mode: game.mode, mic: !!me.mic, ach: me.ach, talked: me.talked, places: me.places, picked: me.picked, canopyBest: me.canopyBest, gold: me.gold, flies: me.flies, cuts: me.cuts, statues: me.statues })); } catch {} };
+const save = () => { try { localStorage.setItem('wildgorillas.v1', JSON.stringify({ name: me.name, color: me.color, badges: [...me.badges], codes: me.codes, bananas: me.bananas, owned: [...me.owned], hat: me.hat, wear: me.wear, bans: me.bans, branch: !!me.branch, tut: !!me.tut, voice: me.voice !== false, used: me.used, qs: me.qs, found: [...me.found], mode: game.mode, mic: !!me.mic, ach: me.ach, talked: me.talked, places: me.places, picked: me.picked, canopyBest: me.canopyBest, gold: me.gold, flies: me.flies, cuts: me.cuts, statues: me.statues, bonkBest: me.bonkBest, wheelDay: me.wheelDay, ringBest: me.ringBest, chests: me.chests })); } catch {} };
 const isOwner = () => me.badges.has('owner');
 const isMod = () => me.badges.has('mod') || isOwner();
 me.codes = saved.codes || [];
@@ -1261,13 +1268,16 @@ ringWall(GR.volcano, VOLC.x, VOLC.z, ZR, [Math.PI / 2, -Math.PI / 2], 0x4a3e38, 
 // On screen: walk up to a rope and hold SPACE to grab and climb, S to slide down, W/A/S/D to swing, SHIFT to let go.
 const ROPES = [], ROPE_DOWN = new V3(0, -1, 0), rpA = new V3(), rpB = new V3(), rpC = new V3();
 {
-  const ropeMat = lam(0xb08850), knotMat = lam(0x8a6a3a), ropeGeo = new THREE.CylinderGeometry(.045, .045, 1, 8), knotGeo = new THREE.SphereGeometry(.075, 8, 6);
+  const braid = canvasTex(32, 64, (g, w, h) => { g.fillStyle = '#b08850'; g.fillRect(0, 0, w, h); for (let i = -2; i < 6; i++) { g.strokeStyle = i % 2 ? '#8a6a3a' : '#d2ad72'; g.lineWidth = 6; g.beginPath(); g.moveTo(0, i * 16); g.lineTo(w, i * 16 + 20); g.stroke(); } }, [1, 1]);
+  const ropeMatFor = L => { const t = braid.clone(); t.needsUpdate = true; t.repeat.set(2, L * 3); return new THREE.MeshLambertMaterial({ map: t }); };
+  const knotMat = lam(0x8a6a3a), ropeGeo = new THREE.CylinderGeometry(.052, .052, 1, 10), knotGeo = new THREE.TorusGeometry(.06, .035, 6, 12), tassel = new THREE.ConeGeometry(.09, .26, 8, 1, true);
   const beamM = lam(0x6b4a30);
   function hang(grp, zone, x, z, y1, y0 = .55) {
     const pivot = new THREE.Group(); pivot.position.set(x, y1, z); grp.add(pivot);
-    const L = y1 - y0, r = at(pivot, ropeGeo, ropeMat, 0, -L / 2, 0); r.scale.y = L;
-    for (let s = L - .15; s > .3; s -= .62) at(pivot, knotGeo, knotMat, 0, -s, 0);
-    at(pivot, knotGeo, knotMat, 0, -L, 0).scale.setScalar(1.4);   // a big knot at the bottom to grab
+    const L = y1 - y0, r = at(pivot, ropeGeo, ropeMatFor(L), 0, -L / 2, 0); r.scale.y = L;
+    for (let s = L - .15; s > .3; s -= .62) at(pivot, knotGeo, knotMat, 0, -s, 0).rotation.x = Math.PI / 2;   // knotted hand grips all the way up
+    at(pivot, new THREE.SphereGeometry(.1, 10, 8), knotMat, 0, -L, 0);   // a big knot at the bottom to grab
+    const ts = at(pivot, tassel, ropeMatFor(.3), 0, -L - .16, 0); ts.material.side = THREE.DoubleSide;   // frayed end
     ROPES.push({ x, z, y0, y1, L, zone, pivot, g: pivot, ux: 0, uz: 0, vx: (rnd() - .5) * .3, vz: (rnd() - .5) * .3, hold: 0, holdS: 0 });
   }
   // jungle: from the big trees, hanging toward the middle
@@ -1307,7 +1317,7 @@ function updateRopes(dt, t) {
     const bx = held ? 0 : Math.sin(t * .6 + r.x) * .03, bz = held ? 0 : Math.cos(t * .5 + r.z) * .03;   // a little breeze
     r.vx += (-k * r.ux - damp * r.vx + bx) * dt; r.vz += (-k * r.uz - damp * r.vz + bz) * dt;
     r.ux += r.vx * dt; r.uz += r.vz * dt;
-    const m = Math.hypot(r.ux, r.uz); if (m > .8) { r.ux *= .8 / m; r.uz *= .8 / m; const vr = (r.vx * r.ux + r.vz * r.uz) / .8; if (vr > 0) { r.vx -= vr * r.ux / .8; r.vz -= vr * r.uz / .8; } }
+    const m = Math.hypot(r.ux, r.uz); if (m > .92) { r.ux *= .92 / m; r.uz *= .92 / m; const vr = (r.vx * r.ux + r.vz * r.uz) / .92; if (vr > 0) { r.vx -= vr * r.ux / .92; r.vz -= vr * r.uz / .92; } }
     r.pivot.quaternion.setFromUnitVectors(ROPE_DOWN, ropeDir(r, rpA));
     r.hold = 0; r.holdS = 0;
   }
@@ -3617,7 +3627,7 @@ function updateVR(dt) {
       }
       h.rope = null; h.anch = false;
     } else if (gripOn) {
-      const q = ropeNear(T, .26);
+      const q = ropeNear(T, .4);
       if (q) { h.rope = q.r; h.ropeS = q.s; h.anch = true; if (!hands.some(o => o !== h && o.rope === q.r)) ropePush(q.r, q.s, vel.x, vel.z); ropePoint(q.r, q.s, h.anchor); cx += h.anchor.x - T.x; cy += h.anchor.y - T.y; cz += h.anchor.z - T.z; n++; haptic(h, .6, 40); h.lastT.copy(T); achieve('rope'); continue; }
     }
     if (h.anch) {
@@ -3816,7 +3826,7 @@ function updateDesk(dt) {
   const grounded = air < .12, k = Math.min(1, (grounded ? 10 : 2) * dt);
   deskRopeCd -= dt;
   if (!deskRope && keys.Space && deskRopeCd <= 0 && !player.iced) {
-    const q = ropeNear(rpA.set(P.x, P.y + .3, P.z), .8);
+    const q = ropeNear(rpA.set(P.x, P.y + .3, P.z), 1.15);
     if (q) { deskRope = q.r; deskS = q.s; ropePoint(q.r, q.s, rpB); deskOff.set(P.x - rpB.x, 0, P.z - rpB.z); if (deskOff.lengthSq() < 1e-4) deskOff.set(0, 0, .4); deskOff.setLength(.42); ropePush(q.r, deskS, vel.x, vel.z); achieve('rope');
       if (!ropeHint) { ropeHint = true; announce('On the rope! SPACE climbs, S slides down, W A S D swings, SHIFT lets go'); } }
   }
@@ -3829,11 +3839,11 @@ function updateDesk(dt) {
   } else if (deskRope) {   // hanging on a swinging rope
     const r = deskRope; r.hold = 1; r.holdS = deskS;
     if (keys.Space) deskS = Math.max(.6, deskS - 3 * dt); else if (keys.KeyS && !keys.KeyW) deskS += 3.2 * dt;
-    r.vx += wx * 2.2 * dt; r.vz += wz * 2.2 * dt;   // pump the swing
+    r.vx += wx * 3.2 * dt; r.vz += wz * 3.2 * dt;   // pump the swing
     ropePoint(r, deskS, rpB); const nx = rpB.x + deskOff.x, ny = rpB.y - .3, nz = rpB.z + deskOff.z;
     vel.set((nx - P.x) / dt, (ny - P.y) / dt, (nz - P.z) / dt); if (vel.length() > 14) vel.setLength(14);
     P.set(nx, ny, nz); jumpQ = false; air = .5;
-    if (keys.ShiftLeft || keys.ShiftRight || deskS > r.L + .05) { deskRope = null; deskRopeCd = .6; vel.y += 2.5; }   // let go: fly off with the swing
+    if (keys.ShiftLeft || keys.ShiftRight || deskS > r.L + .05) { deskRope = null; deskRopeCd = .6; vel.x *= 1.35; vel.z *= 1.35; vel.y = Math.max(vel.y, 0) + 3.2; }   // let go: fling off with the swing
   } else {
   vel.x += (wx * sp - vel.x) * k; vel.z += (wz * sp - vel.z) * k;
   if (jumpQ && grounded) { vel.y = CONFIG.maxUp; vel.x *= 1.25; vel.z *= 1.25; air = 1; swing = 1; slap(.8, hitMat); quest('slaps', 1); }
@@ -4838,7 +4848,7 @@ const ACH = [
   ['talk', `Talk to all ${NPCS.length + 1} characters`, 150], ['tag', 'Tag a gorilla', 40],
   ['gold', 'Find 5 golden bananas', 150], ['bell', 'Ring the lighthouse bell', 40], ['firefly', 'Catch 15 fireflies', 60], ['dig', 'Dig up buried treasure', 40]
 ];
-me.statues = saved.statues || []; me.ach = saved.ach || {}; me.talked = saved.talked || []; me.places = saved.places || []; me.picked = saved.picked || 0; me.canopyBest = saved.canopyBest || 0;
+me.statues = saved.statues || []; me.bonkBest = saved.bonkBest || 0; me.wheelDay = saved.wheelDay || ''; me.ringBest = saved.ringBest || {}; me.chests = saved.chests || null; me.ach = saved.ach || {}; me.talked = saved.talked || []; me.places = saved.places || []; me.picked = saved.picked || 0; me.canopyBest = saved.canopyBest || 0;
 function achieve(id) {
   if (me.ach[id] || mode === 'menu') return;
   const a = ACH.find(q => q[0] === id); if (!a) return;
@@ -5366,7 +5376,211 @@ function updateStatues(dt, t) {
     drawHunt(); syncMenu();
   }
 }
-buildTravelStone(); buildStatues();
+
+// ================= v2.0: MORE STUFF TO DO =================
+// Arcade corner in the Wild Shop (Bonk-a-Bug, Slap-o-Meter, Prize Wheel, Bounce Zone), a Ring Rush course and a
+// daily treasure chest in every outdoor area, and more ropes everywhere.
+const ACT = { bonk: { on: false, t: 0, score: 0, cell: -1, life: 0, btns: [] }, meter: { v: 0, lock: -1, show: 0, cd: 0 }, wheel: { spin: 0, ang: 0, vel: 0, prize: -1 }, rings: [], ringRun: null, chests: [] };
+const todayStr = () => { const d = new Date(); return `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}`; };
+let actTex = {};
+function scanFloor(x, z, top = 20, bottom = -25) { for (let y = top; y > bottom; y -= .05) if (sdf(x, y, z) < .02) return y; return null; }
+function buildActivities() {
+  // ---------- WILD SHOP ARCADE ----------
+  cur = GR.shop;
+  const cab = lam(0x1b1430), trim = new THREE.MeshBasicMaterial({ color: 0x5ff3ff });
+  put(neon('ARCADE', '#5ff3ff', 3.2, .8), 21, 3.7, 47.25);
+  // Bonk-a-Bug: whack the bug when its button lights up
+  {
+    add(new THREE.BoxGeometry(2.4, 2.5, .4), cab, 17, 1.25, 47.45); addBox(17, 1.25, 47.45, 1.2, 1.25, .2, 'wood');
+    add(new THREE.BoxGeometry(2.4, .06, .42), trim, 17, 2.52, 47.45);
+    const P1 = makePanel(17, 47.6, 0, GR.shop);
+    actTex.bonk = canvasTex(512, 160, () => {});
+    at(P1.g, new THREE.PlaneGeometry(2.1, .62), new THREE.MeshBasicMaterial({ map: actTex.bonk }), 0, 2.12, .1);
+    for (let i = 0; i < 9; i++) {
+      const b = addButton(P1, -.62 + (i % 3) * .62, 1.55 - Math.floor(i / 3) * .36, .54, .3, { style: 'hat', font: 40,
+        label: () => ACT.bonk.on && ACT.bonk.cell === i ? 'BONK!' : '·', on: () => ACT.bonk.on && ACT.bonk.cell === i,
+        act: () => { const B = ACT.bonk; if (!B.on) return; if (B.cell === i) { B.score++; B.cell = -1; B.life = .25; try { beep(900, 1500, .06); } catch {} haptics(); } } });
+      ACT.bonk.btns.push(b);
+    }
+    addButton(P1, 0, .62, 1.2, .18, { style: 'act', font: 34, label: () => ACT.bonk.on ? `${Math.ceil(ACT.bonk.t)} SECONDS LEFT` : 'START  (30 SECONDS)',
+      act: () => { const B = ACT.bonk; if (B.on) return; B.on = true; B.t = 30; B.score = 0; B.cell = -1; B.life = .6; announce('BONK THE BUGS!'); } });
+  }
+  // Slap-o-Meter: stop the power bar at the top to ring the bell
+  {
+    add(new THREE.BoxGeometry(1.2, 3.2, .4), cab, 24.5, 1.6, 47.45); addBox(24.5, 1.6, 47.45, .6, 1.6, .2, 'wood');
+    const bell = add(new THREE.SphereGeometry(.22, 14, 10, 0, Math.PI * 2, 0, Math.PI / 2), gold, 24.5, 3.25, 47.7); ACT.meter.bell = bell;
+    const P2 = makePanel(24.5, 47.6, 0, GR.shop);
+    actTex.meter = canvasTex(128, 512, () => {});
+    at(P2.g, new THREE.PlaneGeometry(.5, 1.9), new THREE.MeshBasicMaterial({ map: actTex.meter }), 0, 2.05, .1);
+    addButton(P2, 0, .72, .8, .42, { style: 'opt', font: 46, label: 'SLAP!', act: () => { const M = ACT.meter; if (M.lock >= 0) return; M.lock = Math.round(M.v * 100); M.show = 2.2;
+      if (M.lock >= 95) { try { kaching(); } catch {} if (M.cd <= 0) { me.bananas += 25; M.cd = 20; save(); announce(`DING DING! ${M.lock} — GORILLA STRENGTH! +25 BANANAS`, 3); } else announce(`DING DING! ${M.lock}!`); }
+      else announce(M.lock >= 80 ? `${M.lock}! So close!` : `${M.lock}... try again!`); } });
+  }
+  // Prize Wheel: one free spin every day
+  {
+    add(new THREE.BoxGeometry(2.8, 3, .3), cab, -16, 1.5, 47.4); addBox(-16, 1.5, 47.4, 1.4, 1.5, .15, 'wood');
+    const P3 = makePanel(-16, 47.6, 0, GR.shop);
+    const seg = ACT.wheel.prizes = [25, 50, 100, 25, 250, 50, 500, 75], cols = ['#ff4fd8', '#5ff3ff', '#ffd23f', '#7dff6a', '#ff8a3d', '#8a5cff', '#ffffff', '#ff4f6a'];
+    const wt = canvasTex(512, 512, g => { for (let i = 0; i < 8; i++) { g.fillStyle = cols[i]; g.beginPath(); g.moveTo(256, 256); g.arc(256, 256, 250, (i - .5) * Math.PI / 4 - Math.PI / 2, (i + .5) * Math.PI / 4 - Math.PI / 2); g.fill();
+      g.save(); g.translate(256, 256); g.rotate(i * Math.PI / 4); g.fillStyle = '#1b1430'; g.font = "56px 'Lilita One', sans-serif"; g.textAlign = 'center'; g.fillText(seg[i], 0, -160); g.restore(); }
+      g.fillStyle = '#1b1430'; g.beginPath(); g.arc(256, 256, 40, 0, 7); g.fill(); });
+    const wheel = new THREE.Mesh(new THREE.CircleGeometry(1.05, 48), new THREE.MeshBasicMaterial({ map: wt })); wheel.position.set(0, 1.75, .04); P3.g.add(wheel); ACT.wheel.mesh = wheel;
+    const ptr = new THREE.Mesh(new THREE.ConeGeometry(.1, .26, 3), new THREE.MeshBasicMaterial({ color: 0xffffff })); ptr.rotation.z = Math.PI; ptr.position.set(0, 2.85, .08); P3.g.add(ptr);
+    put(neon('PRIZE WHEEL', '#ffd23f', 2.6, .5), -16, 3.25, 47.6);
+    addButton(P3, 0, .42, 1.1, .2, { style: 'act', font: 32, label: () => ACT.wheel.spin > 0 ? 'SPINNING...' : me.wheelDay === todayStr() ? 'COME BACK TOMORROW' : 'SPIN! (FREE TODAY)',
+      act: () => { const W = ACT.wheel; if (W.spin > 0) return; if (me.wheelDay === todayStr()) { announce('One free spin a day. Come back tomorrow!'); return; }
+        me.wheelDay = todayStr(); save(); W.prize = Math.floor(Math.random() * 8); const target = -W.prize * Math.PI / 4;
+        W.from = W.ang; W.to = W.ang - ((W.ang - target) % (Math.PI * 2) + Math.PI * 2) % (Math.PI * 2) - Math.PI * 2 * 5; W.spin = 4.5; W.dur = 4.5; } });
+  }
+  // Bounce Zone: four trampolines in the back corner
+  {
+    const padM = lam(0x2f7bff), rim = lam(0xff4fd8), floorM = lam(0x3a2d55);
+    add(new THREE.BoxGeometry(12, .04, 9.5), floorM, -15, .03, 84.5);
+    for (const [x, z] of [[-18.5, 82], [-12.5, 82], [-18.5, 87.2], [-12.5, 87.2]]) {
+      add(new THREE.CylinderGeometry(1.25, 1.25, .12, 24), rim, x, .32, z); add(new THREE.CylinderGeometry(1.05, 1.05, .06, 24), padM, x, .38, z);
+      for (let i = 0; i < 6; i++) { const a = i / 6 * Math.PI * 2; add(new THREE.CylinderGeometry(.05, .05, .32, 6), rim, x + Math.cos(a) * 1.15, .16, z + Math.sin(a) * 1.15); }
+      addCyl(x, z, 1.2, 0, .38, 'wood');
+      PADS.push({ x, z, y: .38, r: 1.1, power: 9.6, zone: 'shop', kind: 'trampoline' });
+    }
+    put(neon('BOUNCE ZONE', '#7dff6a', 4, .8), -15.5, 5.2, 79.4);
+  }
+  // ---------- RING RUSH + TREASURE CHESTS in every outdoor area ----------
+  let seed = 4242; const rnd2 = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
+  const areas = ['jungle', 'desert', 'snow', 'volcano', 'beach', 'glow', 'moon', 'haunt', 'candy', 'swamp', 'canyon', 'temple'];
+  const rOf = zo => zo === 'jungle' ? 26 : (NEWZ.find(n => n.id === zo)?.r || ZR) - 3;
+  const ringCols = [0xffd23f, 0x5ff3ff, 0xff4fd8, 0x7dff6a];
+  for (const zo of areas) {
+    const [cx, cz] = ZC[zo], R0 = rOf(zo), N = 8, pts = [];
+    for (let tries = 0; tries < 12 && pts.length < N; tries++) {
+      pts.length = 0; const rr = R0 * (.42 + rnd2() * .18), a0 = rnd2() * Math.PI * 2;
+      for (let i = 0; i < N; i++) {
+        let ok = null;
+        for (let j = 0; j < 30 && !ok; j++) {
+          const a = a0 + i / N * Math.PI * 2 + (rnd2() - .5) * .25, r = rr * (.8 + rnd2() * .4), x = cx + Math.cos(a) * r, z = cz + Math.sin(a) * r;
+          if (zoneOf(x, z) !== zo) continue;
+          const fy = scanFloor(x, z, 14); if (fy == null || fy > groundY(x, z) + 1.5) continue;
+          const y = fy + 1.25 + (i % 3) * .35;
+          if (sdf(x, y, z) < 1.0 || sdf(x, y + .8, z) < .6) continue;
+          ok = [x, y, z];
+        }
+        if (!ok) break; pts.push(ok);
+      }
+    }
+    if (pts.length < N) continue;
+    const rings = pts.map((p, i) => {
+      const m = new THREE.Mesh(new THREE.TorusGeometry(.95, .08, 8, 28), new THREE.MeshBasicMaterial({ color: ringCols[i % 4], transparent: true, opacity: .35 }));
+      m.position.set(...p); const q = pts[(i + 1) % N]; m.lookAt(q[0], p[1], q[2]); GR[zo].add(m);
+      return m;
+    });
+    // a start sign at ring 1
+    const sg = new THREE.Mesh(new THREE.PlaneGeometry(1.6, .4), new THREE.MeshBasicMaterial({ map: canvasTex(320, 80, g => { g.fillStyle = '#1b1430'; g.fillRect(0, 0, 320, 80); g.fillStyle = '#ffd23f'; g.font = "44px 'Lilita One', sans-serif"; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('RING RUSH', 160, 42); }), side: THREE.DoubleSide }));
+    sg.position.set(0, 1.3, 0); rings[0].add(sg);
+    ACT.rings.push({ zo, rings, pts });
+    // treasure chest: refills every day
+    let spot = null;
+    for (let i = 0; i < 400 && !spot; i++) { const a = rnd2() * Math.PI * 2, r = R0 * (.3 + rnd2() * .65), x = cx + Math.cos(a) * r, z = cz + Math.sin(a) * r;
+      if (zoneOf(x, z) !== zo) continue; const fy = scanFloor(x, z, 14); if (fy == null || fy > groundY(x, z) + 1.5) continue;
+      if (sdf(x, fy + .8, z) < .7) continue; spot = [x, fy, z]; }
+    if (spot) {
+      const g = new THREE.Group(); g.position.set(...spot); g.rotation.y = rnd2() * 6; GR[zo].add(g);
+      const wood = lam(0x8a5a2a), band = gold;
+      at(g, new THREE.BoxGeometry(.7, .4, .45), wood, 0, .2, 0); at(g, new THREE.BoxGeometry(.72, .06, .47), band, 0, .32, 0);
+      const lid = new THREE.Group(); lid.position.set(0, .4, -.225); g.add(lid);
+      const lm = at(lid, new THREE.CylinderGeometry(.225, .225, .7, 10, 1, false, 0, Math.PI), wood, 0, 0, .225); lm.rotation.z = Math.PI / 2;
+      at(lid, new THREE.BoxGeometry(.1, .12, .05), band, 0, -.02, .46);
+      const shine = new THREE.Mesh(new THREE.SphereGeometry(.18, 10, 8), new THREE.MeshBasicMaterial({ color: 0xffe36b, transparent: true, opacity: 0 })); shine.position.y = .45; g.add(shine);
+      addBox(spot[0], spot[1] + .25, spot[2], .38, .25, .38, 'wood');
+      ACT.chests.push({ zo, g, lid, shine, open: 0 });
+    }
+  }
+  // ---------- MORE ROPES: rope frames in the areas that had none ----------
+  const beam = lam(0x6b4a30);
+  for (const zo of ['beach', 'glow', 'candy', 'swamp', 'canyon', 'temple', 'haunt', 'volcano']) {
+    const [cx, cz] = ZC[zo], R0 = rOf(zo); let made = 0;
+    for (let i = 0; i < 300 && made < 3; i++) {
+      const a = rnd2() * Math.PI * 2, r = R0 * (.25 + rnd2() * .55), x = cx + Math.cos(a) * r, z = cz + Math.sin(a) * r;
+      if (zoneOf(x, z) !== zo || zoneOf(x + 2, z) !== zo || zoneOf(x - 2, z) !== zo) continue;
+      const gy = groundY(x, z); let clear = true;
+      for (const dx of [-1.6, -.8, 0, .8, 1.6]) for (const y of [.4, 1.5, 3, 4.5, 5.7]) if (sdf(x + dx, gy + y, z) < .5) clear = false;
+      for (const dz of [-1.8, 1.8]) for (const y of [.6, 2]) if (sdf(x, gy + y, z + dz) < .4) clear = false;
+      if (!clear || Math.abs(scanFloor(x, z, 8) - gy) > .2 || ROPES.some(q => Math.hypot(q.x - x, q.z - z) < 6)) continue;
+      window.__ropeFrame(GR[zo], zo, x, z, beam); made++;
+    }
+  }
+}
+function haptics() { try { for (const h of hands) if (h.active) haptic(h, .5, 30); } catch {} }
+function drawBonk() {
+  const { g } = actTex.bonk.userData, B = ACT.bonk;
+  g.fillStyle = '#1b1430'; g.fillRect(0, 0, 512, 160); g.textAlign = 'center'; g.textBaseline = 'middle';
+  g.fillStyle = '#7dff6a'; g.font = "52px 'Lilita One', sans-serif"; g.fillText('BONK-A-BUG', 256, 46);
+  g.fillStyle = '#ffffff'; g.font = '800 30px Nunito, sans-serif';
+  g.fillText(B.on ? `SCORE ${B.score}   ·   ${Math.ceil(B.t)}s` : `BEST ${me.bonkBest || 0}   ·   LAST ${B.score}`, 256, 112);
+  actTex.bonk.needsUpdate = true;
+}
+function updateActivities(dt, t) {
+  if (!actTex.bonk) return;
+  const shopOn = GR.shop.visible;
+  // Bonk-a-Bug
+  const B = ACT.bonk;
+  if (B.on) {
+    B.t -= dt; B.life -= dt;
+    if (B.life <= 0) { const prev = B.cell; B.cell = B.cell >= 0 ? -1 : Math.floor(Math.random() * 9); B.life = B.cell >= 0 ? Math.max(.55, 1.1 - (30 - B.t) * .02) : .15 + Math.random() * .25; if (prev !== B.cell) B.btns.forEach(paintBtn); }
+    if (B.t <= 0) { B.on = false; B.cell = -1; B.btns.forEach(paintBtn); const reward = Math.min(60, B.score * 2); me.bananas += reward;
+      if (B.score > (me.bonkBest || 0)) { me.bonkBest = B.score; announce(`NEW BEST! ${B.score} bugs bonked! +${reward} BANANAS`, 4); } else announce(`${B.score} bugs bonked! +${reward} BANANAS`, 3);
+      save(); syncMenu(); }
+    if (Math.floor(B.t * 4) !== B.lastQ) { B.lastQ = Math.floor(B.t * 4); drawBonk(); refreshButtons(); }
+  } else if (B.lastQ !== -9) { B.lastQ = -9; drawBonk(); }
+  // Slap-o-Meter
+  const M = ACT.meter; M.cd -= dt;
+  if (M.show > 0) { M.show -= dt; if (M.show <= 0) M.lock = -1; } else M.v = Math.abs(Math.sin(t * 2.4)) ** 1.6;
+  if (shopOn) {
+    const v = M.lock >= 0 ? M.lock / 100 : M.v, { g } = actTex.meter.userData;
+    g.fillStyle = '#1b1430'; g.fillRect(0, 0, 128, 512);
+    for (let i = 0; i < 20; i++) { const on = i / 20 < v; g.fillStyle = on ? `hsl(${120 - i * 6},90%,55%)` : '#2e2448'; g.fillRect(24, 490 - i * 24, 80, 20); }
+    if (M.lock >= 0) { g.fillStyle = '#ffffff'; g.font = "44px 'Lilita One', sans-serif"; g.textAlign = 'center'; g.fillText(M.lock, 64, 40); }
+    actTex.meter.needsUpdate = true;
+    M.bell.rotation.z = M.lock >= 95 && M.show > 0 ? Math.sin(t * 40) * .25 : 0;
+  }
+  // Prize Wheel
+  const W = ACT.wheel;
+  if (W.spin > 0) {
+    W.spin -= dt; const k = 1 - Math.max(0, W.spin) / W.dur, e = 1 - (1 - k) ** 3; W.ang = W.from + (W.to - W.from) * e;
+    if (W.spin <= 0) { const p = W.prizes[W.prize]; me.bananas += p; save(); try { kaching(); sparkle(); } catch {} announce(`PRIZE WHEEL: +${p} BANANAS!`, 4); syncMenu(); }
+  }
+  if (W.mesh) W.mesh.rotation.z = W.ang;
+  // Ring Rush
+  const pf = mode === 'vr' || mode === 'desktop' ? playerFeet().clone() : null; if (pf) pf.y += .9;
+  for (const c of ACT.rings) {
+    if (!GR[c.zo].visible) continue;
+    const run = ACT.ringRun && ACT.ringRun.c === c ? ACT.ringRun : null, next = run ? run.i : 0;
+    c.rings.forEach((m, i) => { const hot = i === next; m.material.opacity = hot ? .75 + Math.sin(t * 6) * .2 : run && i < next ? .1 : .3; m.scale.setScalar(hot ? 1 + Math.sin(t * 4) * .05 : 1); });
+    if (!pf) continue;
+    const m = c.rings[next], d = pf.distanceTo(m.position);
+    if (d < 1.15) {
+      if (!run) { ACT.ringRun = { c, i: 1, t0: t }; announce('RING RUSH! Go through all 8 rings, fast!', 2.5); try { beep(700, 1100, .08); } catch {} }
+      else if (next === c.rings.length - 1) {
+        const time = t - run.t0, best = (me.ringBest || {})[c.zo], first = best == null;
+        me.ringBest = { ...(me.ringBest || {}), [c.zo]: first ? time : Math.min(best, time) }; const reward = first ? 75 : 10; me.bananas += reward; save();
+        try { kaching(); sparkle(); } catch {}
+        announce(`${first || time < best ? 'NEW BEST! ' : ''}${time.toFixed(1)} seconds! +${reward} BANANAS`, 4); ACT.ringRun = null; syncMenu();
+      } else { run.i++; announce(`RING ${run.i}/${c.rings.length}`, .8); try { beep(800 + run.i * 90, 1200 + run.i * 90, .06); } catch {} }
+    }
+  }
+  if (ACT.ringRun && (t - ACT.ringRun.t0 > 60 || !GR[ACT.ringRun.c.zo].visible)) { ACT.ringRun = null; announce('Ring Rush timed out. Try again!', 2); }
+  // treasure chests (one per area, refill every day)
+  const today = todayStr(); if ((me.chests || {}).day !== today) me.chests = { day: today, open: [] };
+  for (const ch of ACT.chests) {
+    if (!GR[ch.zo].visible) continue;
+    const opened = me.chests.open.includes(ch.zo);
+    ch.open += ((opened ? 1 : 0) - ch.open) * Math.min(1, dt * 4); ch.lid.rotation.x = -ch.open * 1.9;
+    ch.shine.material.opacity = opened ? Math.max(0, .6 - ch.open * .5) : .15 + Math.sin(t * 3) * .1;
+    if (opened || !pf) continue;
+    const near = pf.distanceTo(tmpC.set(ch.g.position.x, ch.g.position.y + .5, ch.g.position.z)) < 1.3 || (mode === 'vr' && hands.some(h => h.active && h.world.distanceTo(tmpC) < .5));
+    if (near) { me.chests.open.push(ch.zo); const p = [20, 30, 40, 50, 75, 100][Math.floor(Math.random() * 6)]; me.bananas += p; save(); try { kaching(); } catch {}
+      announce(`TREASURE! +${p} BANANAS  (chests refill tomorrow)`, 3); syncMenu(); }
+  }
+}
+buildTravelStone(); buildStatues(); buildActivities();
 const clock = new THREE.Clock(); let boardT = 0;
 renderer.setAnimationLoop(() => {
   const dt = Math.min(clock.getDelta(), .05), t = clock.elapsedTime;
@@ -5384,7 +5598,7 @@ function stepFrame(dt, t) {
   if (GR.desert.visible) for (const m of tumbles) { m.position.x += m.userData.v * dt; m.rotation.z -= m.userData.v * dt / .45; if (m.position.x > 70) m.position.x = 50; }
   if (GR.snow.visible) { const a = snowGeo.attributes.position.array; for (let i = 0; i < a.length; i += 3) { a[i + 1] -= 1.3 * dt; a[i] += Math.sin(t + i) * .3 * dt; if (a[i + 1] < 0) a[i + 1] = 14; } snowGeo.attributes.position.needsUpdate = true; }
   if (GR.shop.visible) { const pz = playerFeet(); for (const h of hats) if (Math.abs(h.position.z - pz.z) < 2.5 && Math.abs(h.position.x - pz.x) < 2) h.rotation.y += dt * .8; }
-  updateShopkeeper(dt, t); updateRopes(dt, t); updateStage(dt, t); updateNPCs(dt, t); updateExtras(dt, t); updateStatues(dt, t); tickPets(t); updateBranch(dt); updateTut(dt); updateSecrets(dt, t); updateQuests(dt); updateAmb(dt);
+  updateShopkeeper(dt, t); updateRopes(dt, t); updateStage(dt, t); updateNPCs(dt, t); updateExtras(dt, t); updateStatues(dt, t); updateActivities(dt, t); tickPets(t); updateBranch(dt); updateTut(dt); updateSecrets(dt, t); updateQuests(dt); updateAmb(dt);
   if (GR.city.visible) for (const c of cars) { c.position.x += c.userData.v * dt; if (c.position.x > 210) c.position.x = -210; if (c.position.x < -210) c.position.x = 210; }
   pressCd -= dt;
   for (const b of buttons) if (b.t > 0) { b.t -= dt; b.mesh.position.z = b.t > 0 ? .065 : .09; }
