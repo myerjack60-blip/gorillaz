@@ -140,12 +140,17 @@ const CONFIG = {
   mapRadius: 29,                     // jungle size (still small enough that gorillas find each other)
   roundTime: 180,                    // seconds per infection round
   bots: 7,
-  launchMult: 1.3, maxLaunch: 7, maxUp: 5.2   // launch boost, top run speed, max upward speed (keeps hops low)
+  launchMult: 1.15, maxLaunch: 6.8, maxUp: 5.2   // launch boost, top run speed, max upward speed (keeps hops low)
 };
 
 // ================= PATCH NOTES (shown at the bottom of the start screen) =================
 // Every time you update the game, add a new entry at the TOP of this list.
 const PATCH_NOTES = [
+  { v: '3.1', date: 'Dec 15, 2026', title: 'Better VR Movement and Fingers',
+    changed: ['VR movement reworked to feel more like the classic arm-swing games: your jump comes from how you were actually moving (smoothed over the last few frames), not the biggest spike',
+              'Finger poses: TRIGGER bends your pointer finger, GRIP bends your other finger, and resting your thumb on the thumbstick or A/B/X/Y buttons bends your thumb. Grip + thumb down + no trigger = pointing. Other players see your fingers too'],
+    fixed: ['Landing on a platform no longer bounces you off it (the snap when your hand touched down was being counted as a push)',
+            'Portals are easier to walk through, and your VR hands count too. The Travel Stone has a GO TO THE WILD HUB button'] },
   { v: '3.0', date: 'Dec 15, 2026', title: 'THE WILD HUB: 9 Game Modes',
     added: ['THE WILD HUB: a big new jungle with a waterfall, a river and bridges, cliff ledges, rope swings, treehouse platforms and a secret cave. You start here now',
             'Portals in the hub take you to 9 modes, each with its own map: Only Up, Parkour, Horror, Infection, Hide and Seek, Free Roam, and 3 brand-new modes: Lava Rising, Banana Blitz and King of the Canopy',
@@ -3390,14 +3395,14 @@ function makeHand(fm = handMat) {
   part(g, handSkin, 0, -.004, .01, .03, .015, .052);     // leathery palm
   for (const [x, z, r] of [[-.013, -.02, .009], [.013, -.02, .009], [0, .028, .013]]) part(g, knuckleMat, x, -.016, z, r, .003, r);   // palm pads
   // two fingers and a thumb on the inner side (this is a right hand; the left hand is mirrored)
-  const joints = [];
-  const digit = (x, y, z, yawTurn, lens, curls, rs, knuckle, extra) => {
+  const joints = []; let di = -1;
+  const digit = (x, y, z, yawTurn, lens, curls, rs, knuckle, extra) => { di++;
     if (knuckle) part(g, knuckleMat, x, y + .006, z + .006, .0115, .009, .011);
     const finger = new THREE.Group(); finger.position.set(x, y, z); finger.rotation.y = yawTurn; g.add(finger);
-    if (rs === THUMB_R) joints.push({ seg: finger, base: yawTurn, extra: -.55, axis: 'y' });   // the thumb swings in across the palm
+    if (rs === THUMB_R) joints.push({ seg: finger, base: yawTurn, extra: -.55, axis: 'y', d: di });   // the thumb swings in across the palm
     let node = finger;
     curls.forEach((curl, k) => {
-      const seg = new THREE.Group(); seg.rotation.x = -curl; node.add(seg); joints.push({ seg, base: curl, extra: extra[k], axis: 'x' });
+      const seg = new THREE.Group(); seg.rotation.x = -curl; node.add(seg); joints.push({ seg, base: curl, extra: extra[k], axis: 'x', d: di });
       const L = lens[k], r = rs[k];
       const m = new THREE.Mesh(segGeo[Math.min(k + (rs === THUMB_R ? 1 : 0), 2)], handSkin); m.rotation.x = -Math.PI / 2; m.position.z = -L / 2; m.scale.set(r / [.0098, .0086, .0074][Math.min(k + (rs === THUMB_R ? 1 : 0), 2)], L / ([.022, .016, .011][Math.min(k + (rs === THUMB_R ? 1 : 0), 2)] + r * 2), r / [.0098, .0086, .0074][Math.min(k + (rs === THUMB_R ? 1 : 0), 2)]); seg.add(m);
       if (k) part(seg, handSkin, 0, 0, 0, r * 1.04);
@@ -3413,10 +3418,19 @@ function makeHand(fm = handMat) {
   return g;
 }
 // close the fingers into a fist (c = 0 open .. 1 closed)
-function curlHand(g, c) {
-  const J = g.userData.joints; if (!J || Math.abs(c - g.userData.curl) < .002) return;
-  g.userData.curl = c;
-  for (const j of J) { if (j.axis === 'y') j.seg.rotation.y = j.base + j.extra * c; else j.seg.rotation.x = -(j.base + j.extra * c); }
+function curlHand(g, c) {   // c: one number (whole hand) or [index finger, other finger, thumb]
+  const J = g.userData.joints; if (!J) return;
+  const k = Array.isArray(c) ? c : [c, c, c], key = k[0].toFixed(2) + k[1].toFixed(2) + k[2].toFixed(2); if (key === g.userData.curlKey) return;
+  g.userData.curlKey = key; g.userData.curl = k[0];
+  for (const j of J) { const v = k[j.d] ?? k[0]; if (j.axis === 'y') j.seg.rotation.y = j.base + j.extra * v; else j.seg.rotation.x = -(j.base + j.extra * v); }
+}
+// VR finger poses like the real thing: TRIGGER bends the pointer finger, GRIP bends the other finger,
+// and resting your thumb on the thumbstick or A/B (X/Y) buttons bends the thumb. Grip + thumb down + no trigger = pointing!
+function fingerPose(h) {
+  const b = h.src?.gamepad?.buttons; if (!b) return [0, 0, 0];
+  const val = i => b[i] ? Math.max(b[i].value || 0, b[i].pressed ? 1 : 0) : 0, touch = i => !!(b[i] && (b[i].touched || b[i].pressed));
+  const idx = Math.max(val(0), touch(0) ? .3 : 0), mid = val(1), thumb = (touch(3) || touch(4) || touch(5)) ? 1 : 0;
+  return [idx, mid, thumb];
 }
 const handSqueeze = h => { const b = h.src?.gamepad?.buttons; if (!b) return 0; return Math.max(b[0]?.value || (b[0]?.pressed ? 1 : 0), b[1]?.value || (b[1]?.pressed ? 1 : 0)); };
 function paintHands() { handMat.color.set(player.infected ? LAVA : player.iced ? ICE : me.color); handMat.emissive.set(player.infected ? 0x3a1000 : player.iced ? 0x10304a : 0); }
@@ -3688,29 +3702,30 @@ function updateVR(dt) {
   const bn = pushOut(tmp, .26);
   if (bn) { rig.position.add(tmp.sub(swP)); const vn = vel.dot(bn); if (vn < 0) vel.addScaledVector(bn, -vn); if (bn.y > .6 && !hands.some(q => q.anch)) { vel.x *= .8; vel.z *= .8; } toWorld(camera.position, headW); }
   const nowAnch = hands.some(h => h.anch);
+  // a hand that just touched down this frame snaps out of the surface: that correction is NOT your push,
+  // so it never goes into the throw (this was what bounced you off platforms when you landed)
+  const touchDown = hands.some(h => h.anch && !h.wasAnch);
   if (nowAnch) {
-    hist.push(rig.position.clone().sub(before).divideScalar(dt)); if (hist.length > 6) hist.shift();
+    if (!touchDown) { hist.push(rig.position.clone().sub(before).divideScalar(dt)); if (hist.length > 8) hist.shift(); }
     vel.set(0, 0, 0);
   } else {
-    if (wasAnch && hist.length) {   // just let go: launch with the strongest recent push
-      const acc = new V3(), best = new V3();
-      for (let k = 1; k <= hist.length; k++) {
-        acc.add(hist[hist.length - k]);
-        if (k >= 2 || hist.length === 1) { const avg = acc.clone().divideScalar(k); if (avg.lengthSq() > best.lengthSq()) best.copy(avg); }
-      }
-      vel.copy(best).multiplyScalar(CONFIG.launchMult);
+    if (wasAnch && hist.length >= 2) {   // just let go: fly off with how fast your body was moving (smoothed, like the real thing)
+      const k = Math.min(4, hist.length), avg = new V3(); for (let i = 1; i <= k; i++) avg.add(hist[hist.length - i]); avg.divideScalar(k);
+      vel.copy(avg).multiplyScalar(CONFIG.launchMult);
+      if (vel.length() < .6) vel.set(0, 0, 0);   // tiny wiggles don't throw you
       const hs = Math.hypot(vel.x, vel.z); if (hs > CONFIG.maxLaunch) { vel.x *= CONFIG.maxLaunch / hs; vel.z *= CONFIG.maxLaunch / hs; }
-      vel.y = Math.min(vel.y, CONFIG.maxUp);
+      vel.y = Math.max(-CONFIG.maxUp, Math.min(vel.y, CONFIG.maxUp));
     }
     hist.length = 0;
   }
   wasAnch = nowAnch;
+  for (const h of hands) h.wasAnch = h.anch;
   for (const h of hands) {
     h.mesh.visible = h.active;
     if (!h.active) continue;
     if (h.anch) h.world.copy(h.anchor); else toWorld(h.grip.position, h.world);
     h.mesh.position.copy(h.world); h.mesh.quaternion.copy(rig.quaternion).multiply(h.grip.quaternion);
-    h.curl = (h.curl || 0) + (handSqueeze(h) - (h.curl || 0)) * Math.min(1, dt * 22); curlHand(h.mesh, h.curl);
+    const fp = fingerPose(h); h.pose = h.pose || [0, 0, 0]; for (let i = 0; i < 3; i++) h.pose[i] += (fp[i] - h.pose[i]) * Math.min(1, dt * 22); h.curl = Math.max(h.pose[0], h.pose[1]); curlHand(h.mesh, h.pose);
     pressAt(h.world);
   }
   if (rig.position.y < groundY(rig.position.x, rig.position.z) - 6) { rig.position.set(0, .2, -13.5); vel.set(0, 0, 0); }
@@ -4448,7 +4463,7 @@ function myPose() {   // where my head, hands and body are right now
     const pf = playerFeet(); bodyW.set(pf.x, pf.y, pf.z);
     dHands[0].getWorldPosition(hW[0]); dHands[1].getWorldPosition(hW[1]);
   }
-  const cu = mode === 'vr' ? ['left', 'right'].map(sd => +((hands.find(h => h.active && h.src?.handedness === sd)?.curl) || 0).toFixed(2)) : [+(dCurl[0]).toFixed(2), +(dCurl[1]).toFixed(2)];
+  const cu = mode === 'vr' ? ['left', 'right'].map(sd => { const h = hands.find(q => q.active && q.src?.handedness === sd); return h?.pose ? h.pose.map(v => +v.toFixed(2)) : [0, 0, 0]; }) : [+(dCurl[0]).toFixed(2), +(dCurl[1]).toFixed(2)];
   return { h: v3a(headN), b: v3a(bodyW), l: v3a(hW[0]), r: v3a(hW[1]), y: +yw.toFixed(3), c: cu };
 }
 // ---- remote players: a gorilla with free hands, driven by network poses ----
@@ -4530,7 +4545,7 @@ function hostData(c, m) {
 }
 const num = (v, d = 0) => Number.isFinite(+v) ? Math.max(-500, Math.min(500, +v)) : d;
 const v3c = a => Array.isArray(a) ? [num(a[0]), num(a[1]), num(a[2])] : [0, -50, 0];
-const cleanPose = p => ({ h: v3c(p.h), b: v3c(p.b), l: v3c(p.l), r: v3c(p.r), y: num(p.y), c: Array.isArray(p.c) ? [0, 1].map(i => Math.max(0, Math.min(1, +p.c[i] || 0))) : [0, 0] });
+const cleanPose = p => ({ h: v3c(p.h), b: v3c(p.b), l: v3c(p.l), r: v3c(p.r), y: num(p.y), c: Array.isArray(p.c) ? [0, 1].map(i => Array.isArray(p.c[i]) ? [0, 1, 2].map(k => Math.max(0, Math.min(1, +p.c[i][k] || 0))) : Math.max(0, Math.min(1, +p.c[i] || 0))) : [0, 0] });
 function cleanLook(l) {
   l = l || {}; const w = l.wear || {}, ok = id => (typeof id === 'string' && COS[id]) ? id : null;
   return { name: String(l.name || 'Gorilla').replace(/[^\w \-]/g, '').slice(0, 14) || 'Gorilla', color: /^#[0-9a-f]{6}$/i.test(l.color) ? l.color : '#3b2a20',
