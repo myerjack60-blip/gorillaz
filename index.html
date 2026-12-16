@@ -24,6 +24,11 @@ button,input{font:inherit}
 <style>
 #menu{position:fixed;inset:0;display:grid;place-items:center;padding:16px;background:linear-gradient(180deg,rgba(13,36,22,.35),rgba(13,36,22,.85));overflow:auto;z-index:5}
 #menu.hide{display:none}
+#modebar{position:fixed;left:12px;top:62px;z-index:4;max-width:330px;padding:10px 14px;border-radius:14px;background:rgba(10,24,16,.78);color:#e8f2dd;font:600 13px/1.35 Nunito,sans-serif;pointer-events:auto}
+#mbName{font:400 22px/1.1 'Lilita One',Nunito,sans-serif;color:#ffd23f}#mbDesc{opacity:.8;margin:3px 0 6px}#mbLine{font-weight:800;color:#fff}
+#mbHub{margin-top:8px;border:0;border-radius:10px;padding:7px 12px;min-height:36px;background:#ffd23f;color:#3a2600;font-weight:800;cursor:pointer}
+#roundEnd{position:fixed;left:50%;top:22%;transform:translateX(-50%);z-index:6;min-width:320px;padding:18px 26px;border-radius:18px;background:rgba(10,24,16,.9);color:#fff;text-align:center;font:700 16px Nunito,sans-serif;pointer-events:none}
+#reTitle{font:400 32px/1.1 'Lilita One',Nunito,sans-serif;color:#ff8a3a;margin-bottom:8px}#reNext{opacity:.7;margin-top:8px}
 #notesBox{margin-top:16px;text-align:left;border-top:1px solid #ffffff22;padding-top:10px}
 #notesBox h2{display:flex;align-items:center;gap:8px;font:400 22px/1.1 'Lilita One',Nunito,sans-serif;color:var(--banana);margin:6px 0 8px}
 #notesNew{font:800 11px Nunito,sans-serif;background:#ff4fd8;color:#fff;border-radius:99px;padding:2px 8px}
@@ -119,6 +124,8 @@ details ul{padding-left:18px;margin:6px 0}
   </div>
 </div>
 <div id="cross"></div>
+<div id="modebar" style="display:none"><div id="mbName"></div><div id="mbDesc"></div><div id="mbLine"></div><button id="mbHub" type="button">Back to Hub (H)</button></div>
+<div id="roundEnd" hidden><div id="reTitle"></div><div id="reList"></div><div id="reNext"></div></div>
 <button id="menuBtn" type="button">Pause</button>
 <div id="touch"><button id="jumpBtn" type="button">SLAP</button></div>
 
@@ -139,6 +146,19 @@ const CONFIG = {
 // ================= PATCH NOTES (shown at the bottom of the start screen) =================
 // Every time you update the game, add a new entry at the TOP of this list.
 const PATCH_NOTES = [
+  { v: '3.0', date: 'Dec 15, 2026', title: 'THE WILD HUB: 9 Game Modes',
+    added: ['THE WILD HUB: a big new jungle with a waterfall, a river and bridges, cliff ledges, rope swings, treehouse platforms and a secret cave. You start here now',
+            'Portals in the hub take you to 9 modes, each with its own map: Only Up, Parkour, Horror, Infection, Hide and Seek, Free Roam, and 3 brand-new modes: Lava Rising, Banana Blitz and King of the Canopy',
+            'ONLY UP: climb a 90 m tower of trees, rocks, huts, floating islands and ice. Checkpoints can be turned on or off, with a timer and best times for each',
+            'PARKOUR: three stages (easy, medium, hard) with moving platforms, precision jumps and climbing walls. Hold SPACE on a climbing wall to climb on screen',
+            'HORROR: find 5 idols in the dark jungle and escape through the gate while the Shadow Ape hunts you. Hide in bushes, hollow logs and closets. Bring your flashlight',
+            'INFECTION: a new arena with a countdown and a round-over screen',
+            'HIDE AND SEEK: take turns seeking and hiding in Gorilla Village',
+            'LAVA RISING: the crater fills with lava. How long can you survive?',
+            'BANANA BLITZ: grab falling bananas, dodge the coconuts, beat the bots',
+            'KING OF THE CANOPY: hold the throne alone to score, knock the others off',
+            'A mode bar shows the mode, timer and your records. Press H (on screen) or hold Y (in VR, there is a watch on your left wrist) to go back to the hub'],
+    changed: ['New players still start in the classic jungle with the tutorial. A WILD HUB portal by spawn takes you to the hub'] },
   { v: '2.0', date: 'Dec 15, 2026', title: 'Way More Stuff To Do',
     added: ['ARCADE in the Wild Shop: Bonk-a-Bug (bonk the bugs as they light up, 30 seconds), the Slap-o-Meter (stop the bar at the top to ring the bell) and a free Prize Wheel spin every day',
             'BOUNCE ZONE in the back of the Wild Shop with four trampolines',
@@ -192,7 +212,7 @@ const load = () => { try { return JSON.parse(localStorage.getItem('wildgorillas.
 const saved = load();
 const me = { name: saved.name || ('Gorilla' + Math.floor(100 + Math.random() * 900)), color: saved.color || FUR[0], badges: new Set(saved.badges || []) };
 if (CONFIG.earlyAccess) me.badges.add('early');
-const save = () => { try { localStorage.setItem('wildgorillas.v1', JSON.stringify({ name: me.name, color: me.color, badges: [...me.badges], codes: me.codes, bananas: me.bananas, owned: [...me.owned], hat: me.hat, wear: me.wear, bans: me.bans, branch: !!me.branch, tut: !!me.tut, voice: me.voice !== false, used: me.used, qs: me.qs, found: [...me.found], mode: game.mode, mic: !!me.mic, ach: me.ach, talked: me.talked, places: me.places, picked: me.picked, canopyBest: me.canopyBest, gold: me.gold, flies: me.flies, cuts: me.cuts, statues: me.statues, bonkBest: me.bonkBest, wheelDay: me.wheelDay, ringBest: me.ringBest, chests: me.chests })); } catch {} };
+const save = () => { try { localStorage.setItem('wildgorillas.v1', JSON.stringify({ records: me.records, hubSecret: me.hubSecret, onlyupDone: me.onlyupDone, name: me.name, color: me.color, badges: [...me.badges], codes: me.codes, bananas: me.bananas, owned: [...me.owned], hat: me.hat, wear: me.wear, bans: me.bans, branch: !!me.branch, tut: !!me.tut, voice: me.voice !== false, used: me.used, qs: me.qs, found: [...me.found], mode: game.mode, mic: !!me.mic, ach: me.ach, talked: me.talked, places: me.places, picked: me.picked, canopyBest: me.canopyBest, gold: me.gold, flies: me.flies, cuts: me.cuts, statues: me.statues, bonkBest: me.bonkBest, wheelDay: me.wheelDay, ringBest: me.ringBest, chests: me.chests })); } catch {} };
 const isOwner = () => me.badges.has('owner');
 const isMod = () => me.badges.has('mod') || isOwner();
 me.codes = saved.codes || [];
@@ -270,7 +290,7 @@ const angDiff = (a, b) => ((a - b + Math.PI) % (Math.PI * 2) + Math.PI * 2) % (M
 const nearTun = a => [0, Math.PI, Math.PI / 2, -Math.PI / 2].some(t => Math.abs(angDiff(a, t)) < .17);
 
 // ================= COLLISION (signed distance) =================
-const cols = [];
+const cols = [], MCOLS = [];   // MCOLS: colliders of the mode maps (x > 300)
 const mkBox = (x, y, z, hx, hy, hz, m) => ({ t: 0, x, y, z, hx, hy, hz, m, br: Math.hypot(hx, hy, hz) });
 const mkCyl = (x, z, r, y0, y1, m) => ({ t: 1, x, z, r, y: (y0 + y1) / 2, hh: (y1 - y0) / 2, m, br: Math.hypot(r, (y1 - y0) / 2) });
 const mkSph = (x, y, z, r, m) => ({ t: 2, x, y, z, r, m, br: r });
@@ -329,6 +349,7 @@ const REG = [{ c: 1, x: DESC.x, z: 0, r: ZR }, { c: 1, x: SNOWC.x, z: 0, r: ZR }
 const TUN = { desert: 'tD', snow: 'tS', shop: 'tP', volcano: 'tV', beach: 'tB', glow: 'tG' }, ZT = { tD: 'desert', tS: 'snow', tP: 'shop', tV: 'volcano', tB: 'beach', tG: 'glow', tC: 'cave' };
 for (const n of NEWZ) { TUN[n.id] = n.tid; ZT[n.tid] = n.id; }
 function zoneOf(x, z) {
+  if (x > 300 && MODE_RECT) return modeZone(x, z);
   if (Math.hypot(x - DESC.x, z) < ZR + .5) return 'desert';
   if (Math.hypot(x - SNOWC.x, z) < ZR + .5) return 'snow';
   if (Math.hypot(x - VOLC.x, z - VOLC.z) < ZR + .5) return 'volcano';
@@ -388,7 +409,7 @@ function sdf(x, y, z) {
   let b = R - Math.hypot(x, z);
   for (const r of REG) { const v = r.c ? r.r - Math.hypot(x - r.x, z - r.z) : Math.min(x - r.x0, r.x1 - x, z - r.z0, r.z1 - z); if (v > b) b = v; }
   if (b < d) { d = b; hitMat = 'wall'; }
-  for (const o of cols) {
+  for (const o of (x > 300 ? MCOLS : cols)) {
     if (o.off || Math.abs(x - o.x) - o.br > d || Math.abs(z - o.z) - o.br > d) continue;
     let e = shapeSD(o, x, y, z);
     if (o.sub) for (const q of o.sub) { const h = -shapeSD(q, x, y, z); if (h > e) e = h; }   // hollow rooms
@@ -3874,6 +3895,7 @@ const lerpAng = (a, b, t) => { let d = ((b - a + Math.PI) % (Math.PI * 2) + Math
 const ZC = { jungle: [0, 0], desert: [DESC.x, 0], snow: [SNOWC.x, 0], shop: [0, 71], volcano: [VOLC.x, VOLC.z], beach: [BEACH.x, BEACH.z], glow: [GLOW.x, GLOW.z], cave: [CAVE.x, CAVE.z], tC: [CAVE.x, -53], tB: [116.5, 0], tG: [-116.5, 0], tD: [32, 0], tS: [-32, 0], tP: [0, 37], tV: [0, -32] };
 for (const n of NEWZ) { ZC[n.id] = [n.x, n.z]; ZC[n.tid] = [(n.a[0] + n.b[0]) / 2, (n.a[1] + n.b[1]) / 2]; }
 function randIn(zo, out) {
+  if (PMI && PMI[zo]) return modeRandIn(zo, out);
   const a = Math.random() * 6.283, d = Math.sqrt(Math.random());
   if (zo === 'desert') return out.set(DESC.x + Math.cos(a) * d * (ZR - 4), 0, Math.sin(a) * d * (ZR - 4));
   if (zo === 'snow') return out.set(SNOWC.x + Math.cos(a) * d * (ZR - 4), 0, Math.sin(a) * d * (ZR - 4));
@@ -3887,6 +3909,7 @@ function randIn(zo, out) {
 }
 function pickWander(b) {   // mostly stay in this area, sometimes go where the player is, sometimes explore
   const here = zoneOf(b.pos.x, b.pos.z), home = ZT[here] || here, r = Math.random();
+  if (PMI[here]) { modeRandIn(here, b.target); b.wanderT = 3 + Math.random() * 4; return; }
   let zo = home;
   if (r > .6) { if (r < .85 && mode !== 'menu') { const p = playerFeet(), z = zoneOf(p.x, p.z); zo = ZT[z] || z; } else zo = ALLZ[Math.random() * ALLZ.length | 0]; }
   randIn(zo, b.target); b.wanderT = zo === home ? 3 + Math.random() * 4 : 35;
@@ -3978,7 +4001,9 @@ function updateBots(dt) {
   for (const b of bots) {
     b.stun = Math.max(0, b.stun - dt); b.leapCd -= dt; b.hopT -= dt;
     let dx = 0, dz = 0, speed = 0, tgt = null, tgtIce = null; const bc = b.pos;
-    if (!game.frozen && b.stun <= 0 && !b.iced) {
+    const ov = window.__modeBotOv ? window.__modeBotOv(b) : null;
+    if (ov && b.stun <= 0) { if (ov !== 'stay') { dx = ov.x - bc.x; dz = ov.z - bc.z; speed = Math.hypot(dx, dz) < .3 ? 0 : ov.speed; } }
+    else if (!game.frozen && b.stun <= 0 && !b.iced) {
       if (b.infected) {
         let bd = 1e9;
         let who = null;
@@ -4239,7 +4264,7 @@ const AMBVOL = { jungle: .9, desert: .85, snow: .9, shop: .55, tunnel: .7, volca
 function updateAmb(dt) {
   if (!amb) return;
   const zo = mode === 'menu' ? 'jungle' : lastZone, w = { jungle: 0, desert: 0, snow: 0, shop: 0, tunnel: 0, volcano: 0, beach: 0, glow: 0, cave: 0, moon: 0, haunt: 0, candy: 0, temple: 0, backrooms: 0, sky: 0, swamp: 0, canyon: 0 };
-  if (ATM[zo]) w[zo] = 1; else if (ZT[zo]) { w[TUNNELS.find(q => q.id === zo).from || 'jungle'] = 1 - zoneK; w[ZT[zo]] = zoneK; w.tunnel = .4 + Math.sin(zoneK * Math.PI) * .6; }
+  if (ATM[zo]) w[(window.__AMBMAP || {})[zo] || zo] = 1; else if (ZT[zo]) { w[TUNNELS.find(q => q.id === zo).from || 'jungle'] = 1 - zoneK; w[ZT[zo]] = zoneK; w.tunnel = .4 + Math.sin(zoneK * Math.PI) * .6; }
   for (const k in w) { const v = w[k] * AMBVOL[k] * (mode === 'menu' ? .5 : 1); if (Math.abs(v - (amb.last[k] ?? -1)) > .01) { amb[k].gain.setTargetAtTime(v, ac.currentTime, .4); amb.last[k] = v; } }
   music(); ambEvents(dt);
 }
@@ -4803,10 +4828,11 @@ function showPlayUI(on) {
   $('touch').style.display = desk && matchMedia('(pointer:coarse)').matches ? 'block' : 'none';
   dHands.forEach(h => h.visible = desk);
 }
+function resumeOrHub() { if (!curMode || curMode.id === 'hub') startInHub(); else if (curMode.id !== 'classic') { const m = curMode; curMode = null; doSwap(m.id); } }
 function openMenu() { if (rec) stopRec(); mode = 'menu'; try { document.exitPointerLock(); } catch {} showPlayUI(false); newRound(); }
 $('deskBtn').addEventListener('click', () => {
   audio(); mode = 'desktop'; P.set(0, 1, -13.5); vel.set(0, 0, 0); yaw = 0; pitch = -.05; rig.quaternion.identity();
-  showPlayUI(true); newRound();
+  showPlayUI(true); newRound(); resumeOrHub();
   try { const r = cv.requestPointerLock(); r?.catch?.(() => {}); } catch {}
 });
 let session = null;
@@ -4816,7 +4842,7 @@ async function startVR() {
     session = await navigator.xr.requestSession('immersive-vr', { optionalFeatures: ['local-floor', 'bounded-floor'] });
     await renderer.xr.setSession(session);
     mode = 'vr'; rig.position.set(0, .2, -13.5); rig.quaternion.identity(); vel.set(0, 0, 0); camera.rotation.set(0, 0, 0);
-    showPlayUI(true); newRound();
+    showPlayUI(true); newRound(); setTimeout(resumeOrHub, 300);
     session.addEventListener('end', () => { session = null; hands.forEach(h => { h.mesh.visible = false; h.anch = false; }); arms.forEach(A => { A.up.visible = A.fo.visible = A.el.visible = false; }); hudPlane.visible = false; openMenu(); });
   } catch (err) {
     $('vrNote').textContent = 'VR could not start here. Open this page directly in your headset browser (not inside another page), then try again.';
@@ -4848,7 +4874,7 @@ const ACH = [
   ['talk', `Talk to all ${NPCS.length + 1} characters`, 150], ['tag', 'Tag a gorilla', 40],
   ['gold', 'Find 5 golden bananas', 150], ['bell', 'Ring the lighthouse bell', 40], ['firefly', 'Catch 15 fireflies', 60], ['dig', 'Dig up buried treasure', 40]
 ];
-me.statues = saved.statues || []; me.bonkBest = saved.bonkBest || 0; me.wheelDay = saved.wheelDay || ''; me.ringBest = saved.ringBest || {}; me.chests = saved.chests || null; me.ach = saved.ach || {}; me.talked = saved.talked || []; me.places = saved.places || []; me.picked = saved.picked || 0; me.canopyBest = saved.canopyBest || 0;
+me.statues = saved.statues || []; me.records = saved.records || {}; me.hubSecret = !!saved.hubSecret; me.onlyupDone = !!saved.onlyupDone; me.bonkBest = saved.bonkBest || 0; me.wheelDay = saved.wheelDay || ''; me.ringBest = saved.ringBest || {}; me.chests = saved.chests || null; me.ach = saved.ach || {}; me.talked = saved.talked || []; me.places = saved.places || []; me.picked = saved.picked || 0; me.canopyBest = saved.canopyBest || 0;
 function achieve(id) {
   if (me.ach[id] || mode === 'menu') return;
   const a = ACH.find(q => q[0] === id); if (!a) return;
@@ -5580,7 +5606,826 @@ function updateActivities(dt, t) {
       announce(`TREASURE! +${p} BANANAS  (chests refill tomorrow)`, 3); syncMenu(); }
   }
 }
-buildTravelStone(); buildStatues(); buildActivities();
+
+// =====================================================================================
+// ================= v3.0: THE WILD HUB + GAME MODES =================
+// Every mode lives in its own map far east of the classic world (x > 300), so they never overlap.
+// PLAYM holds the modes. Each has: id, name, desc, color, x, z (centre), hw, hd (half size), atm,
+// spawn [x, y, z, yaw], build(), enter(), exit(), update(dt, t), hud(), optional wander(bot, out) and bot(bot).
+// =====================================================================================
+var PLAYM = [], PMI = {};
+var MODE_RECT = [];
+let curMode = null;          // the mode you are in right now (null = the classic world)
+let modeFade = null;         // { t, to, phase } while a loading transition plays
+const MS = { cd: 0 };        // little shared state
+function modeZone(x, z) {
+  for (const m of MODE_RECT) if (Math.abs(x - m.x) < m.hw + .5 && Math.abs(z - m.z) < m.hd + .5) return m.id;
+  return MODE_RECT.length ? MODE_RECT[0].id : 'jungle';
+}
+function defMode(o) {
+  PLAYM.push(o); PMI[o.id] = o;
+  GR[o.id] = new THREE.Group(); GR[o.id].visible = false; scene.add(GR[o.id]);
+  ATM[o.id] = o.atm; ZNAME[o.id] = o.name; VIS[o.id] = [o.id]; ZC[o.id] = [o.x, o.z]; GROUND[o.id] = o.ground || 'grass';
+  REG.push({ x0: o.x - o.hw, x1: o.x + o.hw, z0: o.z - o.hd, z1: o.z + o.hd });
+  if (o.indoor) INDOOR.add(o.id);
+  MODE_RECT.push(o); return o;
+}
+const isModeZone = zo => !!PMI[zo];
+function modeRandIn(zo, out) { const m = PMI[zo]; if (m.wanderPt) return m.wanderPt(out); return out.set(m.x + (Math.random() - .5) * (m.hw - 4) * 2, 0, m.z + (Math.random() - .5) * (m.hd - 4) * 2); }
+
+// ---- moving the player ----
+function warp(x, y, z, face) {
+  if (mode === 'vr') {
+    rig.position.x += x - headW.x; rig.position.z += z - headW.z; rig.position.y = y; headW.x = x; headW.z = z;
+    vel.set(0, 0, 0); hist.length = 0; for (const h of hands) { h.anch = false; h.rope = null; h.zip = null; }
+  } else if (mode === 'desktop') { P.set(x, y + .9, z); vel.set(0, 0, 0); deskRope = null; deskZip = null; if (face != null) { yaw = face; pitch = -.05; } }
+  player.stun = 0;
+}
+const meFeet = () => playerFeet().clone();
+const meBody = () => { const p = playerFeet().clone(); p.y += .8; return p; };
+
+// ---- building helpers for mode maps (colliders go into MCOLS so the classic world stays fast) ----
+const MB = {
+  box(x, y, z, w, h, d, mat, cm = 'stone') { const m = add(new THREE.BoxGeometry(w, h, d), mat, x, y, z); addBox(x, y, z, w / 2, h / 2, d / 2, cm); return m; },
+  cyl(x, y0, y1, z, r, mat, cm = 'wood', seg = 10) { const m = add(new THREE.CylinderGeometry(r, r * 1.05, y1 - y0, seg), mat, x, (y0 + y1) / 2, z); addCyl(x, z, r, y0, y1, cm); return m; },
+  rockTop(x, y, z, r, mat) { const m = add(ROCKS[Math.floor(Math.abs(x * 7 + z * 3)) % 4], mat, x, y - r * .35, z); m.scale.set(r, r * .7, r); addCyl(x, z, r * .85, y - r * .9, y, 'stone'); return m; },
+  water(x, z, w, d, y = .03) { const m = add(new THREE.PlaneGeometry(w, d), WATER, x, y, z); m.rotation.x = -Math.PI / 2; return m; },
+  sign(x, y, z, ry, w, h, draw) { const t = canvasTex(512, Math.round(512 * h / w), draw); const m = add(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ map: t, side: THREE.DoubleSide }), x, y, z); m.rotation.y = ry; return m; }
+};
+const WATER = (() => { const t = canvasTex(128, 128, (g, w, h) => { g.fillStyle = '#2f8fb8'; g.fillRect(0, 0, w, h); for (let i = 0; i < 70; i++) { g.fillStyle = ['#5ab8dc', '#8fd8f0', '#26789e'][i % 3]; g.fillRect(Math.random() * w, Math.random() * h, 10 + Math.random() * 26, 2); } }, [6, 6]);
+  return new THREE.MeshLambertMaterial({ map: t, transparent: true, opacity: .85 }); })();
+const MOVERS = [];   // moving platforms: { o: collider, mesh, base, axis, amp, speed, ph, last }
+function mover(x, y, z, w, h, d, mat, axis, amp, speed, ph = 0) {
+  const mesh = add(new THREE.BoxGeometry(w, h, d), mat, x, y, z); const o = mkBox(x, y, z, w / 2, h / 2, d / 2, 'wood'); cols.push(o);
+  MOVERS.push({ o, mesh, base: new V3(x, y, z), axis, amp, speed, ph, last: new V3(x, y, z), zone: null }); return o;
+}
+const CLIMB = [];    // climbing walls (on screen: hold SPACE against them to climb; in VR just grab them)
+function climbWall(x, y, z, w, h, d) {
+  const tex = canvasTex(128, 256, (g, W, H) => { g.fillStyle = '#6b5236'; g.fillRect(0, 0, W, H); for (let i = 0; i < 26; i++) { g.fillStyle = ['#ff4fd8', '#ffd23f', '#5ff3ff', '#7dff6a'][i % 4]; g.beginPath(); g.arc(Math.random() * W, Math.random() * H, 7 + Math.random() * 6, 0, 7); g.fill(); } }, [Math.max(1, w / 2), h / 2]);
+  MB.box(x, y, z, w, h, d, new THREE.MeshLambertMaterial({ map: tex }), 'wood'); CLIMB.push({ x, y, z, hx: w / 2, hy: h / 2, hz: d / 2 });
+}
+
+// ---- portals: one per mode, around the hub ----
+const PORTALS = [];
+function portalTex(color) {
+  return canvasTex(256, 256, (g, w, h) => { const gr = g.createRadialGradient(128, 128, 10, 128, 128, 128); gr.addColorStop(0, '#ffffff'); gr.addColorStop(.25, color); gr.addColorStop(.85, color + '55'); gr.addColorStop(1, color + '00'); g.fillStyle = gr; g.fillRect(0, 0, w, h);
+    g.strokeStyle = '#ffffff88'; g.lineWidth = 5; for (let i = 0; i < 5; i++) { g.beginPath(); g.arc(128, 128, 20 + i * 20, i, i + 2.4); g.stroke(); } });
+}
+function buildPortal(p) {
+  // p: { id, x, z, ry, color, style, title, desc, preview(g,w,h), target }
+  const g = new THREE.Group(); g.position.set(p.x, 0, p.z); g.rotation.y = p.ry; GR.hub.add(g);
+  const col = new THREE.Color(p.color), dark = col.clone().multiplyScalar(.35), stone = lam(p.style === 'wood' ? 0x6b4a30 : p.style === 'crystal' ? 0x8fd0ff : p.style === 'dark' ? 0x2a2a30 : p.style === 'lava' ? 0x3a2418 : 0x8d8a80);
+  const trim = lam(p.color, { emissive: dark.getHex() });
+  // pillars and arch, different shape per style
+  for (const s of [-1, 1]) {
+    if (p.style === 'crystal') { const c = at(g, new THREE.OctahedronGeometry(.5, 0), stone, s * 1.5, 1.6, 0); c.scale.set(.6, 3.4, .6); }
+    else if (p.style === 'wood') { at(g, new THREE.CylinderGeometry(.22, .3, 3.6, 7), stone, s * 1.5, 1.8, 0); at(g, new THREE.SphereGeometry(.4, 8, 6), LEAFM, s * 1.5, 3.7, 0); }
+    else { at(g, new THREE.BoxGeometry(.6, 3.6, .6), stone, s * 1.5, 1.8, 0); at(g, new THREE.BoxGeometry(.74, .3, .74), trim, s * 1.5, 3.65, 0); }
+    addBox(p.x + Math.cos(p.ry) * s * 1.5, 1.8, p.z - Math.sin(p.ry) * s * 1.5, .32, 1.8, .32, 'stone');
+  }
+  const arch = at(g, new THREE.TorusGeometry(1.5, .2, 8, 24, Math.PI), trim, 0, 3.4, 0);
+  // the glowing swirl you walk into
+  const disc = at(g, new THREE.CircleGeometry(1.25, 32), new THREE.MeshBasicMaterial({ map: portalTex(p.color), transparent: true, opacity: .9, side: THREE.DoubleSide, depthWrite: false, blending: THREE.AdditiveBlending }), 0, 1.75, 0);
+  disc.scale.y = 1.35;
+  // name above, description + preview card in front
+  const title = neon(p.title, p.color, 3.4, .55); title.position.set(0, 4.35, 0); g.add(title);
+  const card = new THREE.Mesh(new THREE.PlaneGeometry(1.5, 1.05), new THREE.MeshBasicMaterial({ map: canvasTex(384, 270, (cg, w, h) => {
+    cg.fillStyle = '#10161a'; cg.fillRect(0, 0, w, h); cg.save(); cg.beginPath(); cg.rect(10, 10, w - 20, 150); cg.clip(); p.preview(cg, w, 170); cg.restore();
+    cg.strokeStyle = p.color; cg.lineWidth = 4; cg.strokeRect(10, 10, w - 20, 150);
+    cg.fillStyle = '#ffffff'; cg.font = "28px 'Lilita One', sans-serif"; cg.textAlign = 'center'; cg.fillText(p.title, w / 2, 196, w - 20);
+    cg.font = '600 17px Nunito, sans-serif'; cg.fillStyle = '#cfe8d8'; wrapText(cg, p.desc, w / 2, 222, w - 30, 20);
+  }), side: THREE.DoubleSide }));
+  card.position.set(2.6, 1.3, .4); card.rotation.y = -.35; g.add(card);
+  at(g, new THREE.CylinderGeometry(.05, .05, .9, 6), M.bark, 2.6, .45, .4);
+  // sparkles rising through the portal
+  const n = 30, pos = new Float32Array(n * 3); for (let i = 0; i < n; i++) pos.set([(Math.random() - .5) * 2.4, Math.random() * 3.4, (Math.random() - .5) * .3], i * 3);
+  const pg = new THREE.BufferGeometry(); pg.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+  const pts = new THREE.Points(pg, new THREE.PointsMaterial({ color: p.color, size: .08, transparent: true, opacity: .9, depthWrite: false, blending: THREE.AdditiveBlending })); g.add(pts);
+  const glow = at(g, new THREE.PlaneGeometry(4, 4.6), new THREE.MeshBasicMaterial({ map: portalTex(p.color), transparent: true, opacity: .35, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide }), 0, 1.9, -.05);
+  PORTALS.push({ ...p, g, disc, pts, light: glow, cd: 0 });
+}
+function wrapText(g, text, x, y, maxW, lh) { const words = String(text).split(' '); let line = ''; for (const w of words) { const t = line ? line + ' ' + w : w; if (g.measureText(t).width > maxW && line) { g.fillText(line, x, y); y += lh; line = w; } else line = t; } if (line) g.fillText(line, x, y); }
+const LEAFM = lam(0x3e9a3a);
+
+// ---- entering and leaving modes, with a fade ----
+function goMode(target) {
+  if (modeFade || mode === 'menu') return;
+  if (target === (curMode ? curMode.id : 'classic')) return;
+  modeFade = { t: 0, to: target, swapped: false };
+  try { beep(300, 900, .35); } catch {}
+}
+function doSwap(target) {
+  if (curMode && curMode.exit) { try { curMode.exit(); } catch (e) { console.warn(e); } }
+  const prev = curMode; curMode = null; window.__botOv = null; MS.timerOn = false;
+  if (prev && prev.usesBots) sendBotsHome();
+  if (target === 'classic') {
+    game.mode = 'casual'; game.frozen = false; newRound();
+    warp(0, 0, -13.5, 0); announce('FREE ROAM: the whole Wild World. No tagging. Explore all 16 areas!', 4);
+    curMode = FREE; return;
+  }
+  const m = PMI[target]; curMode = m;
+  game.mode = m.gameMode || 'casual'; game.frozen = false; if (game.mode === 'casual') newRound(); setInfected(player, false);
+  warp(m.spawn[0], m.spawn[1], m.spawn[2], m.spawn[3]);
+  { const A = ATM[m.id]; atm.fog.set(A[0]); atm.n = A[1]; atm.f = A[2]; atm.sky.set(A[3]); atm.hemi = A[4]; atm.sun = A[5]; outdoorK = INDOOR.has(m.id) ? 0 : 1; }
+  if (m.usesBots) bringBots(m);
+  if (m.enter) m.enter();
+  if (m.id !== 'hub') announce(`${m.name}: ${m.short || ''}`, 4); else announce('THE WILD HUB: walk into a portal to play!', 3);
+}
+const FREE = { id: 'classic', name: 'FREE ROAM', desc: 'No enemies, no timers. Explore the whole Wild World and hang out with friends.', hud: () => 'Explore all 16 areas · go back through the HUB portal by spawn' };
+function updateModeFade(dt) {
+  if (!modeFade) return;
+  modeFade.t += dt; const T = modeFade.t;
+  const op = T < .45 ? T / .45 : T < .75 ? 1 : Math.max(0, 1 - (T - .75) / .5);
+  fadeBall.visible = op > .01; fadeMat.opacity = op;
+  if (T >= .45 && !modeFade.swapped) { modeFade.swapped = true; doSwap(modeFade.to); }
+  if (T > 1.25) { modeFade = null; fadeBall.visible = false; fadeMat.opacity = 0; }
+}
+// bots join the modes that use them, then go home to the classic world
+function bringBots(m) {
+  bots.forEach((b, i) => { const p = m.botSpawn ? m.botSpawn(i) : modeRandIn(m.id, new V3()); b.pos.set(p.x, (p.y || 0) + .3, p.z); b.vel.set(0, 0, 0); b.wanderT = 0; b.stun = 0; setInfected(b, false); setIced(b, false); b.mode = {}; paintBot(b); });
+}
+function sendBotsHome() { bots.forEach(b => { randIn('jungle', b.target); b.pos.set(b.target.x, .3, b.target.z); b.vel.set(0, 0, 0); b.wanderT = 0; b.stun = 0; b.mode = null; setInfected(b, false); setIced(b, false); paintBot(b); }); }
+
+// ---- the HUD: top-left on screen, a wrist watch in VR ----
+const wristTex = canvasTex(512, 256, () => {});
+const wrist = new THREE.Mesh(new THREE.PlaneGeometry(.15, .075), new THREE.MeshBasicMaterial({ map: wristTex, transparent: true }));
+wrist.visible = false;
+let hudAcc = 0;
+function modeHudLine() { if (!curMode) return ''; const h = curMode.hud ? curMode.hud() : ''; return h; }
+function updateModeHud(dt) {
+  hudAcc -= dt; if (hudAcc > 0) return; hudAcc = .25;
+  const el = $('modebar'), on = mode === 'desktop' && !!curMode;
+  if (el) {
+    el.style.display = on ? 'block' : 'none';
+    if (on) {
+      const here = net.role ? 1 + [...remotes.values()].filter(r => zoneOf(r.pos.x, r.pos.z) === (curMode.id === 'classic' ? zoneOf(r.pos.x, r.pos.z) : curMode.id)).length : 0;
+      $('mbName').textContent = curMode.name; $('mbDesc').textContent = curMode.desc;
+      $('mbLine').textContent = modeHudLine() + (net.role ? `  ·  Players here: ${here}` : '');
+      $('mbHub').style.display = curMode.id === 'hub' ? 'none' : 'inline-block';
+    }
+  }
+  // VR wrist watch on the left hand
+  const lh = hands.find(h => h.active && h.src?.handedness === 'left');
+  wrist.visible = mode === 'vr' && !!curMode && !!lh;
+  if (wrist.visible) {
+    if (wrist.parent !== lh.mesh) { lh.mesh.add(wrist); wrist.position.set(0, .045, .07); wrist.rotation.set(-Math.PI / 2, 0, Math.PI); }
+    const { g } = wristTex.userData; g.clearRect(0, 0, 512, 256); g.fillStyle = 'rgba(10,20,14,.85)'; g.beginPath(); g.roundRect(0, 0, 512, 256, 30); g.fill();
+    g.fillStyle = '#ffd23f'; g.font = "56px 'Lilita One', sans-serif"; g.textAlign = 'center'; g.fillText(curMode.name, 256, 70, 490);
+    g.fillStyle = '#ffffff'; g.font = '800 30px Nunito, sans-serif'; wrapText(g, modeHudLine() || curMode.desc, 256, 128, 480, 36);
+    if (curMode.id !== 'hub') { g.fillStyle = '#9fe3a8'; g.font = '700 24px Nunito, sans-serif'; g.fillText('Hold Y for 1 second: back to the hub', 256, 236); }
+    wristTex.needsUpdate = true;
+  }
+}
+let yHold = 0;
+function checkHubButton(dt) {
+  if (mode !== 'vr' || !curMode || curMode.id === 'hub') { yHold = 0; return; }
+  const lh = hands.find(h => h.active && h.src?.handedness === 'left'), pressed = !!lh?.src?.gamepad?.buttons?.[5]?.pressed;
+  yHold = pressed ? yHold + dt : 0; if (yHold > 1) { yHold = 0; goMode('hub'); }
+}
+const fmtT = s => s == null || !isFinite(s) ? '--' : s >= 60 ? `${Math.floor(s / 60)}:${(s % 60).toFixed(1).padStart(4, '0')}` : s.toFixed(1) + 's';
+const recs = () => (me.records = me.records || {});
+
+// ---- every frame ----
+function updateModes(dt, t) {
+  updateModeFade(dt); updateModeHud(dt); checkHubButton(dt);
+  if (mode === 'menu') return;
+  // portals in the hub (and the HUB portal beside spawn in the classic world)
+  for (const p of PORTALS) {
+    const vis = (p.zone || 'hub') === lastZone; if (!vis) continue;
+    p.disc.rotation.z -= dt * 1.4; p.disc.material.opacity = .75 + Math.sin(t * 3 + p.x) * .15; p.light.material.opacity = .28 + Math.sin(t * 4 + p.z) * .1;
+    const a = p.pts.geometry.attributes.position; for (let i = 0; i < a.count; i++) { let y = a.getY(i) + dt * .9; if (y > 3.4) y = 0; a.setY(i, y); } a.needsUpdate = true;
+    p.cd -= dt; if (p.cd > 0 || modeFade) continue;
+    const b = meBody(), lx = b.x - p.x, lz = b.z - p.z, c = Math.cos(p.ry), s = Math.sin(p.ry), u = lx * c - lz * s, n = lx * s + lz * c;
+    if (Math.abs(u) < 1.15 && Math.abs(n) < .55 && b.y < 3.6) { p.cd = 3; goMode(p.target); }
+  }
+  // moving platforms carry you along
+  for (const mv of MOVERS) {
+    if (!GR[mv.zone].visible) continue;
+    const k = Math.sin(t * mv.speed + mv.ph) * mv.amp;
+    mv.last.set(mv.o.x, mv.o.y, mv.o.z);
+    mv.o.x = mv.base.x + (mv.axis === 'x' ? k : 0); mv.o.y = mv.base.y + (mv.axis === 'y' ? k : 0); mv.o.z = mv.base.z + (mv.axis === 'z' ? k : 0);
+    mv.mesh.position.set(mv.o.x, mv.o.y, mv.o.z);
+    const f = meFeet(), dx = mv.o.x - mv.last.x, dy = mv.o.y - mv.last.y, dz = mv.o.z - mv.last.z;
+    if (Math.abs(f.x - mv.o.x) < mv.o.hx + .25 && Math.abs(f.z - mv.o.z) < mv.o.hz + .25 && f.y > mv.o.y + mv.o.hy - .35 && f.y < mv.o.y + mv.o.hy + .5) {
+      if (mode === 'desktop') { P.x += dx; P.y += Math.max(0, dy); P.z += dz; } else if (mode === 'vr') { rig.position.x += dx; rig.position.y += Math.max(0, dy); rig.position.z += dz; }
+    }
+  }
+  // climbing walls on screen
+  if (mode === 'desktop' && keys.Space) for (const w of CLIMB) {
+    const qx = Math.abs(P.x - w.x) - w.hx, qy = Math.abs(P.y - w.y) - w.hy - .3, qz = Math.abs(P.z - w.z) - w.hz;
+    if (Math.max(qx, qz) < .6 && qy < 0) { vel.y = Math.max(vel.y, 3.4); break; }
+  }
+  if (curMode && curMode.update) curMode.update(dt, t);
+}
+addEventListener('keydown', e => { if (mode === 'desktop' && e.code === 'KeyH' && e.target.tagName !== 'INPUT' && !comp.focus && curMode && curMode.id !== 'hub') goMode('hub'); });
+
+// bots: a mode can steer every bot (b.mode holds per-mode memory)
+window.__botOv = null;
+
+// ================= THE WILD HUB =================
+const HUBX = 500, HUBZ = 0;
+defMode({ id: 'hub', name: 'THE WILD HUB', short: 'Pick a portal', desc: 'The jungle hub. Walk into a glowing portal to play a mode.', x: HUBX, z: HUBZ, hw: 48, hd: 48,
+  atm: [0x9fd0b4, 22, 95, 0xffffff, 1.3, 1.6], ground: 'grass', amb: 'jungle', spawn: [HUBX, 0, HUBZ + 38, 0],
+  hud: () => `${PLAYM.length - 1 + 1} modes to play · ${Object.keys(recs()).length} records set`,
+  build() {
+    const X = HUBX, Z = HUBZ, rockM = lam(0x8a8478), mossM = lam(0x5f8a46), woodM = lam(0x8a6a44), darkRock = lam(0x5e5850);
+    // grass floor with a few dirt paths
+    const ground = add(new THREE.PlaneGeometry(96, 96), new THREE.MeshLambertMaterial({ map: canvasTex(256, 256, (g, w, h) => { g.fillStyle = '#4f8a3a'; g.fillRect(0, 0, w, h); for (let i = 0; i < 900; i++) { g.fillStyle = ['#5d9a44', '#467d33', '#6aa84d'][i % 3]; g.fillRect(Math.random() * w, Math.random() * h, 2, 5); } }, [14, 14]) }), X, .01, Z);
+    ground.rotation.x = -Math.PI / 2;
+    for (const [ax, az, bx, bz] of [[0, 40, 0, 24], [-3, 12, -14, 12], [3, 12, 14, 12], [-3, -12, -14, -12], [3, -12, 14, -12], [0, 24, -14, 26], [0, 24, 12, 34]]) {
+      const L = Math.hypot(bx - ax, bz - az), m = add(new THREE.PlaneGeometry(2.4, L), lam(0x8a6a44), X + (ax + bx) / 2, .02, Z + (az + bz) / 2); m.rotation.set(-Math.PI / 2, 0, Math.atan2(bx - ax, bz - az)); }
+    // the cliff along the north edge, with a waterfall
+    for (let i = 0; i < 12; i++) { const x = X - 44 + i * 8, h = 13 + (i * 37 % 5); if (Math.abs(x - X) < 6) continue; MB.box(x, h / 2, Z - 44, 8.4, h, 6, i % 2 ? rockM : darkRock); add(new THREE.BoxGeometry(8.6, .6, 6.2), mossM, x, h + .2, Z - 44); }
+    MB.box(X, 15, Z - 45, 12, 2, 6, rockM); add(new THREE.BoxGeometry(12.2, .6, 6.2), mossM, X, 16.1, Z - 45);
+    // the cave behind the waterfall (hidden: walk through the water)
+    cols.push({ ...mkBox(X, 7, Z - 45.5, 6, 7, 3.5, 'stone'), sub: [mkBox(X, 2.2, Z - 46, 4.6, 2.2, 2.8), mkBox(X, 1.6, Z - 42.8, 1.4, 1.6, 1.2)] });
+    const caveM = lam(0x3a3630, { side: THREE.BackSide }); add(new THREE.BoxGeometry(9.2, 4.4, 5.6), caveM, X, 2.2, Z - 46);
+    for (const s of [-1, 1]) add(new THREE.BoxGeometry(4.6, 14, .6), rockM, X + s * 3.7, 7, Z - 42.3);
+    add(new THREE.BoxGeometry(2.8, 10.8, .6), rockM, X, 8.6, Z - 42.3); add(new THREE.BoxGeometry(12, 9.6, 6.6), rockM, X, 9.2, Z - 45.6);
+    const crystal = add(new THREE.OctahedronGeometry(.6, 0), new THREE.MeshBasicMaterial({ color: 0x9ff3ff }), X, 1.4, Z - 47.5); crystal.scale.y = 1.8; MS.crystal = crystal;
+    const fallT = canvasTex(64, 256, (g, w, h) => { g.fillStyle = '#7fd0f0'; g.fillRect(0, 0, w, h); for (let i = 0; i < 90; i++) { g.fillStyle = ['#ffffff', '#bfeaff', '#5fb8e0'][i % 3]; g.fillRect(Math.random() * w, Math.random() * h, 2 + Math.random() * 4, 20 + Math.random() * 40); } }, [3, 2]);
+    const fall = add(new THREE.PlaneGeometry(7, 15), new THREE.MeshLambertMaterial({ map: fallT, transparent: true, opacity: .82, side: THREE.DoubleSide }), X, 7.5, Z - 41.9); MS.fallTex = fallT;
+    // pool, river and pond (shallow: you can wade through)
+    const pool = add(new THREE.CircleGeometry(7, 28), WATER, X, .04, Z - 35); pool.rotation.x = -Math.PI / 2;
+    MB.water(X, Z - 6, 6, 52); const pond = add(new THREE.CircleGeometry(5, 24), WATER, X, .04, Z + 22); pond.rotation.x = -Math.PI / 2;
+    for (let i = 0; i < 26; i++) { const s = i % 2 ? 1 : -1, z = Z - 30 + i * 2; rock(X + s * (3.4 + (i % 3) * .3), z, .35 + (i % 4) * .1); }
+    // arched bridges over the river
+    for (const bz of [Z - 12, Z + 12]) { plankBridge(X - 5, .1, bz, X, 1.1, bz, woodM, lam(0xb08850)); plankBridge(X, 1.1, bz, X + 5, .1, bz, woodM, lam(0xb08850)); }
+    // ledges up the cliff to a lookout, and a treehouse loop with ropes
+    for (let i = 0; i < 12; i++) { const x = X + 14 + (i % 2) * 2.2, z = Z - 39.5 + i * .15, y = .5 + i * 1.3; MB.box(x, y - .2, z, 2.2, .45, 1.6, rockM); }
+    MB.box(X + 15, 16.2, Z - 42, 5, .5, 4, woodM, 'wood');
+    plat(X - 30, 3, Z + 4, 4, 4); plat(X - 30, 4.5, Z - 8, 4, 4); plat(X - 34, 6, Z - 20, 4, 4);
+    plankBridge(X - 30, 3.15, Z + 2, X - 30, 4.65, Z - 6, woodM, lam(0xb08850)); plankBridge(X - 31, 4.65, Z - 10, X - 34, 6.15, Z - 18, woodM, lam(0xb08850));
+    for (let i = 0; i < 6; i++) MB.box(X - 27.5, .35 + i * .5, Z + 9 - i * .9, 1.6, .3, .8, woodM, 'wood');
+    window.__ropeHang(GR.hub, 'hub', X + 30, Z + 6, 7.5); window.__ropeHang(GR.hub, 'hub', X + 33, Z + 2, 7.5); window.__ropeHang(GR.hub, 'hub', X + 36, Z - 2, 7.5);
+    MB.box(X + 33, 7.7, Z + 2, 9, .3, .3, woodM, 'wood'); for (const dx of [-4.6, 4.6]) MB.cyl(X + 33 + dx, 0, 7.8, Z + 2, .2, M.bark);
+    // trees all around the edge and a few in the middle
+    for (let i = 0; i < 46; i++) { const a = i / 46 * Math.PI * 2, d = 43 + (i * 13 % 5); const x = X + Math.cos(a) * d, z = Z + Math.sin(a) * d * .98; if (z < Z - 38) continue; tree(x, z, .7 + (i % 3) * .15, 9 + (i % 4), i % 3 === 0, false); }
+    for (const [dx, dz, r, h] of [[-24, 30, .8, 9], [24, 28, .9, 10], [-38, 22, .7, 8], [38, -24, .8, 9], [-22, -30, .75, 9], [26, -32, .8, 9], [-8, 30, .6, 7], [9, 28, .6, 7], [-40, -2, .7, 8], [40, 14, .7, 8]]) tree(X + dx, Z + dz, r, h, true);
+    for (let i = 0; i < 40; i++) { const a = rnd() * 6.28, d = 6 + rnd() * 38, x = X + Math.cos(a) * d, z = Z + Math.sin(a) * d; if (Math.abs(x - X) < 5 || Math.abs(Math.abs(x - X) - 16) < 4) continue; const b = add(BLOBS[i % 5], foliageMat, x, .3, z); b.scale.set(.8 + rnd() * .6, .5, .8 + rnd() * .6); }
+    for (let i = 0; i < 70; i++) { const x = X + (rnd() - .5) * 88, z = Z + (rnd() - .5) * 80; add(new THREE.SphereGeometry(.07, 6, 4), lam([0xff5d8f, 0xffd23f, 0xff8a3d, 0xc77dff][i % 4]), x, .08, z); }
+    // welcome sign
+    put(neon('THE WILD HUB', '#ffd23f', 6, 1.2), X, 5.2, Z + 30.5);
+    for (const s of [-1, 1]) MB.cyl(X + s * 3.2, 0, 5, Z + 30.5, .18, M.bark);
+    MB.sign(X - 6.5, 1.6, Z + 33, .5, 2.6, 1.6, (g, w, h) => { g.fillStyle = '#1b2a1c'; g.fillRect(0, 0, w, h); g.fillStyle = '#ffd23f'; g.font = "40px 'Lilita One', sans-serif"; g.textAlign = 'center'; g.fillText('HOW IT WORKS', w / 2, 50);
+      g.fillStyle = '#e8f2dd'; g.font = '600 22px Nunito, sans-serif'; ['Walk into a portal to play its mode.', 'Every mode has a HUB portal to come back.', 'On screen: press H for the hub anytime.', 'In VR: hold Y for 1 second.', 'Hidden: something glows behind the waterfall...'].forEach((l, i) => g.fillText(l, w / 2, 100 + i * 38)); });
+    MB.cyl(X - 6.5, 0, .9, Z + 33, .06, M.bark);
+  },
+  update(dt, t) {
+    if (MS.fallTex) MS.fallTex.offset.y -= dt * 1.6;
+    WATER.map.offset.x += dt * .02; WATER.map.offset.y -= dt * .05;
+    if (MS.crystal) { MS.crystal.rotation.y += dt; const b = meBody(); if (!me.hubSecret && b.distanceTo(MS.crystal.position) < 1.8) { me.hubSecret = true; me.bananas += 150; save(); try { kaching(); sparkle(); } catch {} announce('SECRET CAVE FOUND! +150 BANANAS', 4); syncMenu(); } }
+  }
+});
+
+// ================= ONLY UP =================
+const OU = { x: 650, z: 0, plats: [], cps: [], best: null };
+defMode({ id: 'onlyup', name: 'ONLY UP', short: 'Climb to the very top. Don\'t fall!', desc: 'Climb the giant tower of trees, rocks, huts and floating islands. Falling sends you back down.',
+  x: OU.x, z: OU.z, hw: 24, hd: 24, atm: [0xbfe3f2, 40, 170, 0xffffff, 1.35, 1.7], ground: 'grass', amb: 'jungle', spawn: [OU.x, 0, OU.z + 18, 0],
+  hud() { const r = recs(), k = OU.cpOn ? 'onlyup_cp' : 'onlyup'; const h = Math.max(0, meFeet().y); return `${OU.run ? fmtT(OU.t) : 'GO UP!'}  ·  Height ${h.toFixed(0)} m / ${OU.top.toFixed(0)} m  ·  Best ${fmtT(r[k])}  ·  Checkpoints ${OU.cpOn ? 'ON' : 'OFF'}`; },
+  build() {
+    const X = OU.x, Z = OU.z, mats = { tree: M.bark, leaf: LEAFM, rock: lam(0x8d8a80), hut: lam(0x9a6b3e), roof: lam(0xb8432f), isle: lam(0x6aa84d), dirt: lam(0x7a5a3a), ice: lam(0xbfe8ff, { transparent: true, opacity: .85 }), gold };
+    // ground: a grassy clearing ringed with trees
+    const gnd = add(new THREE.CircleGeometry(24, 40), lam(0x5d9a44), X, .01, Z); gnd.rotation.x = -Math.PI / 2;
+    for (let i = 0; i < 18; i++) { const a = i / 18 * 6.28; tree(X + Math.cos(a) * 22, Z + Math.sin(a) * 22, .7, 9 + i % 4, false, false); }
+    // the course: a spiral of different pieces, each a bit higher than the last
+    let a = Math.PI / 2, y = .8, i = 0; const pts = [];
+    const sections = ['tree', 'tree', 'rock', 'rock', 'hut', 'hut', 'isle', 'isle', 'ice', 'ice'];
+    while (y < 92) {
+      const sec = sections[Math.min(sections.length - 1, Math.floor(y / 9.5))], r = 6.5 + Math.sin(i * .9) * 2.4 + (sec === 'isle' ? 2 : 0);
+      const x = X + Math.cos(a) * r, z = Z + Math.sin(a) * r, w = sec === 'ice' ? 1.5 : sec === 'rock' ? 1.9 : 2.2;
+      if (sec === 'tree') { MB.cyl(x, Math.max(0, y - 6), y - .15, z, .35, M.bark); const top = add(new THREE.CylinderGeometry(w * .6, w * .6, .3, 9), mats.leaf, x, y - .15, z); addCyl(x, z, w * .6, y - .3, y, 'leaf'); }
+      else if (sec === 'rock') MB.rockTop(x, y, z, w * .6, mats.rock);
+      else if (sec === 'hut') { MB.box(x, y - .9, z, w, 1.8, w, mats.hut, 'wood'); const rf = add(new THREE.ConeGeometry(w * .8, .7, 4), mats.roof, x, y + .3, z); rf.rotation.y = Math.PI / 4; addCyl(x, z, w * .5, y - .1, y + .05, 'wood'); y += .25; }
+      else if (sec === 'isle') { MB.box(x, y - .25, z, w * 1.1, .5, w * 1.1, mats.isle, 'grass'); const d = add(new THREE.ConeGeometry(w * .75, 1.6, 7), mats.dirt, x, y - 1.3, z); d.rotation.x = Math.PI; }
+      else { MB.box(x, y - .2, z, w, .4, w, mats.ice, 'stone'); }
+      pts.push([x, y, z]); OU.plats.push([x, y, z]);
+      if (i > 0 && i % 12 === 0) { const f = add(new THREE.CylinderGeometry(.04, .04, 1.4, 6), lam(0xffffff), x + .5, y + .7, z); const fl = add(new THREE.PlaneGeometry(.6, .4), new THREE.MeshBasicMaterial({ color: 0x7dff6a, side: THREE.DoubleSide }), x + .8, y + 1.2, z); OU.cps.push({ x, y, z, flag: fl, i }); }
+      const step = sec === 'ice' ? .85 : .75; y += step + ((i * 7) % 3) * .08; a -= (2.4 + y * .018 + (sec === 'isle' ? .4 : 0)) / r; i++;
+    }
+    OU.top = y;
+    add(new THREE.CylinderGeometry(2.2, 3, y - .5, 12), M.bark, X, (y - .5) / 2, Z); addCyl(X, Z, 2.4, 0, y - .5, 'wood');   // the giant trunk the course winds around
+    // the finish platform with a golden banana trophy
+    const fx = X + Math.cos(a) * 3, fz = Z + Math.sin(a) * 3;
+    MB.box(X, y - .25, Z, 8, .5, 8, mats.gold, 'stone'); OU.finish = new V3(X, y, Z);
+    const troph = add(new THREE.TorusGeometry(.5, .16, 8, 16, 2.2), gold, X, y + 1.4, Z); troph.rotation.z = 2.2; OU.troph = troph;
+    put(neon('THE TOP!', '#ffd23f', 3, .7), X, y + 3, Z);
+    // start pad with the checkpoint switch and record board
+    MB.box(X, .15, Z + 14, 6, .3, 4, lam(0x3a2d55), 'stone'); put(neon('ONLY UP', '#7dff6a', 5, 1.1), X, 4.2, Z + 12.2);
+    const PO = makePanel(X - 3.5, Z + 15.5, Math.PI / 2, GR.onlyup);
+    at(PO.g, new THREE.BoxGeometry(1.6, 1.2, .08), lam(0x1b1430), 0, 1.3, -.02);
+    addButton(PO, 0, 1.55, 1.3, .2, { style: 'mode', font: 30, label: () => `CHECKPOINTS: ${OU.cpOn ? 'ON' : 'OFF'}`, act: () => { if (OU.run) { announce('Switch checkpoints before you start climbing'); return; } OU.cpOn = !OU.cpOn; announce(OU.cpOn ? 'Checkpoints ON: fall and you go back to the last flag' : 'Checkpoints OFF: fall and you start over. Hardcore!'); } });
+    addButton(PO, 0, 1.15, 1.3, .2, { style: 'act', font: 30, label: 'RESTART CLIMB', act: () => { OU.run = false; OU.cp = null; warp(X, 0, Z + 16, 0); } });
+    OU.cpOn = true;
+  },
+  enter() { OU.run = false; OU.t = 0; OU.cp = null; OU.done = false; OU.maxY = 0; },
+  update(dt, t) {
+    const f = meFeet(); OU.troph.rotation.y += dt;
+    if (!OU.run && !OU.done && f.y > 1.4) { OU.run = true; OU.t = 0; }
+    if (OU.run) OU.t += dt;
+    OU.maxY = Math.max(OU.maxY || 0, f.y);
+    for (const c of OU.cps) { c.flag.rotation.y = Math.sin(t * 3 + c.i) * .4; if (OU.cpOn && OU.run && (!OU.cp || OU.cp.i < c.i) && Math.hypot(f.x - c.x, f.z - c.z) < 1.6 && Math.abs(f.y - c.y) < 1.2) { OU.cp = c; announce(`CHECKPOINT ${c.i / 12}!`); try { beep(700, 1300, .1); } catch {} } }
+    // fell to the ground after climbing
+    if (OU.run && f.y < .6 && OU.maxY > 4) {
+      if (OU.cpOn && OU.cp) { warp(OU.cp.x, OU.cp.y + .2, OU.cp.z); announce('Back to your checkpoint!'); OU.maxY = OU.cp.y; }
+      else { announce(`You fell from ${OU.maxY.toFixed(0)} m! Try again!`, 3); OU.run = false; OU.t = 0; OU.maxY = 0; }
+    }
+    if (OU.run && !OU.done && f.distanceTo(OU.finish) < 4.5 && f.y > OU.finish.y - .6) {
+      OU.done = true; OU.run = false; const k = OU.cpOn ? 'onlyup_cp' : 'onlyup', r = recs(), pb = r[k] == null || OU.t < r[k];
+      if (pb) r[k] = OU.t; const first = !me.onlyupDone; me.onlyupDone = true; me.bananas += first ? 300 : 40; save();
+      try { kaching(); sparkle(); } catch {} announce(`YOU MADE IT TO THE TOP! ${fmtT(OU.t)}${pb ? ' NEW RECORD!' : ''}  +${first ? 300 : 40} BANANAS`, 6); syncMenu();
+    }
+  }
+});
+
+// ================= PARKOUR =================
+const PK = { x: 800, z: 0, stages: [] };
+defMode({ id: 'parkour', name: 'PARKOUR', short: 'Three courses, each harder than the last. Beat your time!', desc: 'Precision jumps, moving platforms and climbing walls over sticky green goo. Touch the goo and you go back to the last checkpoint.',
+  x: PK.x, z: PK.z, hw: 16, hd: 95, atm: [0xcfe6ff, 30, 120, 0xffffff, 1.35, 1.7], ground: 'stone', amb: 'jungle', spawn: [PK.x, 1, PK.z + 88, 0],
+  hud() { const r = recs(); return `${PK.run ? fmtT(PK.t) : 'Run through the START gate'}  ·  Stage ${PK.stage + 1}/3  ·  Best ${fmtT(r.parkour)}`; },
+  build() {
+    const X = PK.x, Z = PK.z, goo = new THREE.MeshLambertMaterial({ color: 0x7dff6a, emissive: 0x1f6a10 }), padM = lam(0x3a3a52), easyM = lam(0x7dff6a), medM = lam(0xffd23f), hardM = lam(0xff4f6a), wood = lam(0x8a6a44);
+    const g = add(new THREE.PlaneGeometry(32, 190), goo, X, .02, Z); g.rotation.x = -Math.PI / 2; PK.goo = goo;
+    for (const s of [-1, 1]) { const w = add(new THREE.BoxGeometry(.6, 4, 190), lam(0x8d8a80), X + s * 16, 2, Z); }
+    const pad = (z, label, col) => { MB.box(X, .5, z, 10, 1, 5, padM, 'stone'); put(neon(label, col, 6, 1.1), X, 4, z - 2.4); for (const s of [-1, 1]) MB.cyl(X + s * 4.5, 1, 4.2, z - 2.4, .15, M.bark); return z; };
+    // course runs from +z (start) toward -z (finish)
+    PK.start = pad(Z + 86, 'START', '#ffffff'); PK.cps = [Z + 86];
+    let z = Z + 82;
+    // ---- stage 1: EASY ----
+    for (let i = 0; i < 6; i++) { MB.box(X + (i % 2 ? 2 : -2), .8 + i * .15, z, 2.4, .4, 2.4, easyM, 'stone'); z -= 2.9; }
+    MB.box(X, 1.6, z - 2, .5, .3, 6, wood, 'wood'); z -= 6;                       // balance beam
+    climbWall(X, 1.75, z - 1, 5, 3.5, .6); MB.box(X, 3.35, z - 3, 4, .3, 3.4, easyM, 'stone'); z -= 5;
+    for (let i = 0; i < 4; i++) { MB.box(X - 3 + i * 2, 3.3 - i * .6, z - i * 2.6, 2, .4, 2, easyM, 'stone'); } z -= 11;
+    PK.cps.push(pad(z, 'STAGE 2', '#ffd23f')); z -= 5;
+    // ---- stage 2: MEDIUM ----
+    mover(X, 1, z, 3, .4, 3, medM, 'x', 4, .8); z -= 4.2;
+    mover(X, 1, z, 3, .4, 3, medM, 'x', 4, 1.0, 2); z -= 4.2;
+    for (let i = 0; i < 5; i++) { MB.cyl(X + Math.sin(i * 1.7) * 3, 0, 1.2 + i * .35, z, .7, medM, 'stone'); z -= 2.6; }
+    mover(X, 2.2, z - 1, 3, .4, 3, medM, 'y', 1.2, .9); z -= 4.5;
+    climbWall(X, 2.5, z - 1, 6, 5, .6); MB.box(X, 4.85, z - 3.2, 5, .3, 3.8, medM, 'stone'); z -= 5.4;
+    for (let i = 0; i < 4; i++) { MB.box(X + (i % 2 ? 3 : -3), 4.2 - i * .9, z - i * 3, 2, .4, 2, medM, 'stone'); } z -= 13;
+    PK.cps.push(pad(z, 'STAGE 3', '#ff4f6a')); z -= 5;
+    // ---- stage 3: HARD ----
+    for (let i = 0; i < 6; i++) { MB.cyl(X + (i % 3 - 1) * 3.4, 0, 1.4 + (i % 2) * .5, z, .45, hardM, 'stone'); z -= 2.75; }
+    mover(X - 3, 1.5, z, 2, .4, 2, hardM, 'z', 1.8, 1.6); mover(X + 3, 1.5, z - 4.5, 2, .4, 2, hardM, 'x', 3, 1.4, 1); z -= 9;
+    window.__ropeHang(GR.parkour, 'parkour', X, z - 2, 7); MB.box(X, 7.15, z - 2, 6, .3, .3, wood, 'wood'); for (const s of [-1, 1]) MB.cyl(X + s * 3, 0, 7.2, z - 2, .15, M.bark); z -= 6;
+    MB.box(X, 1.2, z, 2.5, .4, 2.5, hardM, 'stone'); z -= 3;
+    climbWall(X, 3.5, z - 1, 5, 7, .6); MB.box(X, 6.85, z - 3, 3, .3, 3.4, hardM, 'stone'); z -= 5;
+    for (let i = 0; i < 5; i++) { MB.box(X + Math.sin(i * 2.1) * 3.5, 6.3 - i * 1.1, z - i * 2.7, 1.4, .4, 1.4, hardM, 'stone'); } z -= 14;
+    PK.finish = pad(z, 'FINISH', '#7dff6a');
+  },
+  enter() { PK.run = false; PK.t = 0; PK.stage = 0; },
+  update(dt, t) {
+    const f = meFeet(); PK.goo.emissive.setHSL(.3, .8, .12 + Math.sin(t * 2) * .04);
+    if (!PK.run && f.z < PK.start - 2.2 && f.z > PK.start - 6) { PK.run = true; PK.t = 0; PK.stage = 0; announce('GO GO GO!', 1.2); try { beep(500, 1200, .1); } catch {} }
+    if (PK.run) PK.t += dt;
+    for (let i = 1; i < PK.cps.length; i++) if (PK.run && PK.stage < i && f.z < PK.cps[i] + 2 && f.y > .8) { PK.stage = i; announce(`STAGE ${i + 1}! ${fmtT(PK.t)}`); try { beep(700, 1300, .1); } catch {} }
+    if (f.y < .45 && f.z < PK.start - 3) {   // touched the goo
+      const cz = PK.cps[PK.stage]; warp(PK.x, 1.2, cz, 0); announce('SPLAT! Back to the checkpoint', 1.5); try { beep(200, 120, .2); } catch {}
+    }
+    if (PK.run && f.z < PK.finish + 2 && f.y > .8) {
+      PK.run = false; const r = recs(), pb = r.parkour == null || PK.t < r.parkour; if (pb) r.parkour = PK.t; me.bananas += 50; save();
+      try { kaching(); sparkle(); } catch {} announce(`FINISHED! ${fmtT(PK.t)}${pb ? '  NEW RECORD!' : ''}  +50 BANANAS`, 5); syncMenu();
+    }
+  }
+});
+
+// ---- little sound helpers for the modes ----
+function sfx(f1, f2, dur, type = 'sine', vol = .3, delay = 0) {
+  if (!ac || !OUT) return; try { const t = ac.currentTime + delay, o = ac.createOscillator(), g = ac.createGain(); o.type = type; o.frequency.setValueAtTime(f1, t); o.frequency.exponentialRampToValueAtTime(Math.max(20, f2), t + dur);
+    g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(vol, t + .02); g.gain.exponentialRampToValueAtTime(.0005, t + dur); o.connect(g).connect(OUT); o.start(t); o.stop(t + dur + .05); } catch {}
+}
+function noiseHit(dur, f, vol = .3, q = 1, type = 'bandpass') {
+  if (!ac || !OUT) return; try { const t = ac.currentTime, n = ac.sampleRate * dur, b = ac.createBuffer(1, n, ac.sampleRate), d = b.getChannelData(0); for (let i = 0; i < n; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / n);
+    const s = ac.createBufferSource(), fl = ac.createBiquadFilter(), g = ac.createGain(); s.buffer = b; fl.type = type; fl.frequency.value = f; fl.Q.value = q; g.gain.value = vol; s.connect(fl).connect(g).connect(OUT); s.start(t); } catch {}
+}
+// line of sight between two points (true when nothing solid is in between)
+function canSee(a, b, step = .6) { const d = a.distanceTo(b), n = Math.ceil(d / step); for (let i = 1; i < n; i++) { const k = i / n; if (sdf(a.x + (b.x - a.x) * k, a.y + (b.y - a.y) * k, a.z + (b.z - a.z) * k) < .05) return false; } return true; }
+const hiddenIn = (spots, p) => spots.some(s => Math.hypot(p.x - s.x, p.z - s.z) < s.r && p.y < (s.y || 0) + 2.2);
+
+// ================= HORROR =================
+const HOR = { x: 500, z: 200, idols: [], hides: [], wp: [] };
+defMode({ id: 'horror', name: 'HORROR: THE DARK JUNGLE', short: 'Find 5 idols, then escape. Something is hunting you...', desc: 'Find the 5 glowing idols, then run for the exit gate. The Shadow Ape is hunting you. Hide in bushes, hollow logs and closets.',
+  x: HOR.x, z: HOR.z, hw: 42, hd: 42, indoor: true, atm: [0x040706, 1.2, 15, 0x060a08, .2, .03], ground: 'grass', amb: 'haunt', spawn: [HOR.x, 0, HOR.z + 37, 0],
+  hud() { const r = recs(); return `Idols ${HOR.got}/5  ·  ${HOR.got >= 5 ? 'THE GATE IS OPEN: ESCAPE NORTH!' : 'Find the glowing idols'}  ·  ${fmtT(HOR.t)}${HOR.hidden ? '  ·  HIDDEN' : ''}  ·  Best escape ${fmtT(r.horror)}`; },
+  build() {
+    const X = HOR.x, Z = HOR.z, dirt = lam(0x1d2418), wood = lam(0x3a2c20), rot = lam(0x2a2018), rockM = lam(0x3a3a38), bushM = lam(0x1f3a1c);
+    const g = add(new THREE.PlaneGeometry(84, 84), new THREE.MeshLambertMaterial({ map: canvasTex(128, 128, (cg, w, h) => { cg.fillStyle = '#1d2418'; cg.fillRect(0, 0, w, h); for (let i = 0; i < 400; i++) { cg.fillStyle = ['#252e1e', '#161c12', '#2c2a1c'][i % 3]; cg.fillRect(Math.random() * w, Math.random() * h, 3, 3); } }, [16, 16]) }), X, .01, Z); g.rotation.x = -Math.PI / 2;
+    // dead trees everywhere
+    for (let i = 0; i < 90; i++) { const x = X + (rnd() - .5) * 80, z = Z + (rnd() - .5) * 80; if (Math.hypot(x - X, z - Z - 37) < 6 || Math.abs(x - X) < 3 && z < Z - 30) continue;
+      const h = 5 + rnd() * 5; MB.cyl(x, 0, h, z, .18 + rnd() * .15, rot, 'wood', 6);
+      for (let k = 0; k < 3; k++) { const br = add(new THREE.CylinderGeometry(.05, .09, 1.6 + rnd(), 5), rot, x, h * (.55 + k * .15), z); br.rotation.set(rnd() * 1.4 - .7, rnd() * 6, .9 + rnd() * .5); br.position.x += Math.cos(k * 2.1) * .6; br.position.z += Math.sin(k * 2.1) * .6; } }
+    for (let i = 0; i < 20; i++) tree(X + (rnd() - .5) * 78, Z + (rnd() - .5) * 78, .6, 7 + rnd() * 3, false);
+    // abandoned huts with closets to hide in
+    const hut = (hx, hz, ry) => {
+      cols.push({ ...mkBox(hx, 1.6, hz, 3, 1.6, 2.6, 'wood'), sub: [mkBox(hx, 1.5, hz, 2.75, 1.5, 2.35), mkBox(hx, 1.1, hz + 2.6, .8, 1.1, .4)] });
+      for (const [dx, dz, w, d] of [[-3, 0, .25, 5.2], [3, 0, .25, 5.2], [0, -2.6, 6, .25]]) add(new THREE.BoxGeometry(w, 3.2, d), wood, hx + dx, 1.6, hz + dz);
+      for (const s of [-1, 1]) add(new THREE.BoxGeometry(2.2, 3.2, .25), wood, hx + s * 1.9, 1.6, hz + 2.6); add(new THREE.BoxGeometry(1.6, 1, .25), wood, hx, 2.7, hz + 2.6);
+      const rf = add(new THREE.ConeGeometry(4.6, 1.8, 4), rot, hx, 4.1, hz); rf.rotation.y = Math.PI / 4;
+      for (let k = 0; k < 4; k++) { const pl = add(new THREE.BoxGeometry(1.2, .08, .2), wood, hx + (k - 1.5), .05, hz + 1); pl.rotation.y = k; }
+      const cl = add(new THREE.BoxGeometry(1.2, 2.2, .9), lam(0x2a1e14), hx + 2, 1.1, hz - 1.9);   // closet (walk in to hide)
+      HOR.hides.push({ x: hx + 2, z: hz - 1.6, r: .7 });
+      HOR.wp.push(new V3(hx, 0, hz + 4));
+    };
+    hut(X - 22, Z + 10, 0); hut(X + 20, Z + 14, 0); hut(X - 14, Z - 20, 0); hut(X + 24, Z - 16, 0);
+    // a cave in the rocks
+    cols.push({ ...mkSph(X + 2, 0, Z - 6, 5, 'stone'), sub: [mkSph(X + 2, 0, Z - 6, 4.3), mkBox(X + 2, 1.2, Z - 1.4, 1.2, 1.2, 1)] });
+    const cave = add(new THREE.SphereGeometry(5, 14, 10, 0, Math.PI * 2, 0, Math.PI / 2), rockM, X + 2, 0, Z - 6); const ci = add(new THREE.SphereGeometry(4.3, 14, 10, 0, Math.PI * 2, 0, Math.PI / 2), lam(0x222220, { side: THREE.BackSide }), X + 2, 0, Z - 6);
+    add(new THREE.BoxGeometry(2.4, 2.4, 1), lam(0x050505), X + 2, 1.2, Z - 1.3);
+    HOR.wp.push(new V3(X + 2, 0, Z + 1));
+    // hiding bushes and hollow logs
+    for (const [dx, dz] of [[-8, 24], [10, 28], [-30, -4], [30, 2], [-4, 12], [14, -2], [-20, -32], [18, -34], [-34, 22], [34, 30]]) { const b = add(BLOBS[(dx + 40) % 5], bushM, X + dx, .7, Z + dz); b.scale.set(1.5, 1.1, 1.5); HOR.hides.push({ x: X + dx, z: Z + dz, r: 1.2 }); }
+    for (const [dx, dz] of [[-12, 4], [8, -26]]) { const lg = add(new THREE.CylinderGeometry(.9, .9, 4, 10, 1, true), lam(0x3a2c20, { side: THREE.DoubleSide }), X + dx, .9, Z + dz); lg.rotation.z = Math.PI / 2; HOR.hides.push({ x: X + dx, z: Z + dz, r: 1.6 }); }
+    // the idols
+    for (const [dx, dz] of [[-22, 9], [20, 13], [2, -8], [-14, -21], [24, -17]]) {
+      const ig = new THREE.Group(); ig.position.set(X + dx, 0, Z + dz); GR.horror.add(ig);
+      at(ig, new THREE.BoxGeometry(.3, .6, .3), lam(0x3a3a38), 0, .3, 0); const head = at(ig, new THREE.OctahedronGeometry(.22, 0), new THREE.MeshBasicMaterial({ color: 0x7dff9a }), 0, .85, 0);
+      const halo = at(ig, new THREE.SphereGeometry(.5, 12, 8), new THREE.MeshBasicMaterial({ color: 0x7dff9a, transparent: true, opacity: .18, depthWrite: false, blending: THREE.AdditiveBlending }), 0, .85, 0); HOR.idols.push({ g: ig, head, got: false });
+    }
+    // patrol points around the map
+    for (const [dx, dz] of [[0, 20], [-25, 25], [25, 25], [-30, 0], [30, 0], [0, -20], [-25, -30], [25, -30], [0, -34]]) HOR.wp.push(new V3(X + dx, 0, Z + dz));
+    // the exit gate in the north wall
+    for (const s of [-1, 1]) MB.box(X + s * 3.2, 3, Z - 41, 1.2, 6, 1.2, rockM);
+    MB.box(X, 6.4, Z - 41, 7.6, .8, 1.2, rockM);
+    HOR.bars = add(new THREE.BoxGeometry(5.2, 5.8, .2), new THREE.MeshLambertMaterial({ color: 0x555555, map: canvasTex(64, 64, (cg, w, h) => { cg.fillStyle = '#0000'; cg.clearRect(0, 0, w, h); cg.fillStyle = '#6a6a6a'; for (let i = 0; i < 6; i++) cg.fillRect(i * 11 + 3, 0, 4, h); }), transparent: true }), X, 2.9, Z - 41);
+    HOR.gateCol = mkBox(X, 2.9, Z - 41, 2.6, 2.9, .3, 'stone'); cols.push(HOR.gateCol);
+    HOR.exitSign = put(neon('EXIT', '#ff4f4f', 2, .6), X, 7.3, Z - 40.3);
+    // campfire at the start
+    const fire = add(new THREE.ConeGeometry(.4, .8, 6), new THREE.MeshBasicMaterial({ color: 0xff8a2a }), X + 2, .4, Z + 36); HOR.fire = fire;
+    const fl = new THREE.PointLight(0xff8a3a, 6, 9, 2); fl.position.set(X + 2, 1, Z + 36); GR.horror.add(fl); HOR.fireLight = fl;
+    // the creature: the Shadow Ape (tall, thin, red eyes)
+    const c = makeGorilla('#060606'); c.group.scale.set(1.25, 1.55, 1.25); GR.horror.add(c.group); c.fur.emissive?.set(0x000000);
+    for (const s of [-1, 1]) { const e = new THREE.Mesh(new THREE.SphereGeometry(.035, 8, 6), new THREE.MeshBasicMaterial({ color: 0xff1a1a })); e.position.set(s * .05, .03, .2); c.head.add(e); }
+    const eyeL = new THREE.PointLight(0xff2020, 2, 4, 2); eyeL.position.set(0, .05, .3); c.head.add(eyeL);
+    HOR.mon = { g: c, pos: new V3(X, 0, Z - 30), state: 'patrol', tgt: new V3(), wpi: 0, lost: 0, step: 0 };
+    // flashlight (on screen it follows your eyes; in VR it's in your right hand)
+    HOR.light = new THREE.SpotLight(0xfff2d0, 0, 22, .5, .55, 1.2); HOR.light.visible = false; scene.add(HOR.light); scene.add(HOR.light.target);
+  },
+  enter() { HOR.got = 0; HOR.t = 0; HOR.done = false; HOR.idols.forEach(i => { i.got = false; i.g.visible = true; }); HOR.gateCol.off = false; HOR.bars.visible = true; const m = HOR.mon; m.pos.set(HOR.x, 0, HOR.z - 30); m.state = 'patrol'; m.wpi = 0; m.tgt.copy(HOR.wp[0]); m.lost = 0; HOR.light.visible = true; HOR.light.intensity = 22; HOR.scare = 0; HOR.amb = 3; HOR.beat = 0;
+    announce('Find the 5 glowing idols... and don\'t let it catch you.', 4); },
+  exit() { HOR.light.visible = false; HOR.light.intensity = 0; HOR.scareEl && (HOR.scareEl.style.opacity = 0); },
+  update(dt, t) {
+    HOR.t += dt; const me3 = meBody(), f = meFeet(), m = HOR.mon;
+    HOR.fire.scale.y = 1 + Math.sin(t * 12) * .15; HOR.fireLight.intensity = 5 + Math.sin(t * 17) * 1.5;
+    // flashlight
+    if (mode === 'vr') { const rh = hands.find(h => h.active && h.src?.handedness === 'right'); if (rh) { HOR.light.position.copy(rh.world); const d = new V3(0, 0, -1).applyQuaternion(rh.mesh.quaternion); HOR.light.target.position.copy(rh.world).addScaledVector(d, 5); } }
+    else { camera.getWorldPosition(HOR.light.position); const d = new V3(); camera.getWorldDirection(d); HOR.light.target.position.copy(HOR.light.position).addScaledVector(d, 5); }
+    HOR.light.intensity = 20 + (Math.random() < .01 ? -15 : 0);   // it flickers sometimes...
+    // idols
+    for (const i of HOR.idols) { if (i.got) continue; i.head.rotation.y += dt * 2; if (me3.distanceTo(tmpC.set(i.g.position.x, 1, i.g.position.z)) < 1.4) { i.got = true; i.g.visible = false; HOR.got++; sfx(500, 1200, .4, 'triangle', .25); announce(HOR.got >= 5 ? 'ALL 5 IDOLS! The gate is open. RUN NORTH!' : `IDOL ${HOR.got}/5`, 3); if (HOR.got >= 5) { HOR.gateCol.off = true; HOR.bars.visible = false; sfx(200, 80, 1.5, 'sawtooth', .2); } m.state = 'hunt'; m.tgt.copy(f); } }
+    // hiding?
+    HOR.hidden = hiddenIn(HOR.hides, f);
+    // the creature's brain
+    const eye = m.pos.clone(); eye.y = 2.2; const dist = Math.hypot(f.x - m.pos.x, f.z - m.pos.z);
+    const sees = !HOR.hidden || dist < 2.2 ? dist < (HOR.hidden ? 2.2 : 16) && canSee(eye, me3) : false;
+    const loud = mode === 'desktop' ? Math.hypot(vel.x, vel.z) > 4 : Math.hypot(vel.x, vel.z) > 3;
+    if (sees) { if (m.state !== 'chase') { sfx(90, 50, 1.4, 'sawtooth', .35); noiseHit(.8, 300, .35, .8); } m.state = 'chase'; m.tgt.copy(f); m.lost = 0; }
+    else if (loud && dist < 13 && m.state !== 'chase') { m.state = 'hunt'; m.tgt.copy(f); }
+    else if (m.state === 'chase') { m.lost += dt; if (m.lost > 2.5) { m.state = 'hunt'; } }
+    if (m.state === 'patrol' && Math.hypot(m.tgt.x - m.pos.x, m.tgt.z - m.pos.z) < 1.5) { m.wpi = (m.wpi + 1 + Math.floor(Math.random() * 3)) % HOR.wp.length; m.tgt.copy(HOR.wp[m.wpi]); }
+    if (m.state === 'patrol' && m.tgt.lengthSq() === 0) m.tgt.copy(HOR.wp[0]);
+    if (m.state === 'hunt' && Math.hypot(m.tgt.x - m.pos.x, m.tgt.z - m.pos.z) < 1.5) { m.state = 'patrol'; m.tgt.copy(HOR.wp[m.wpi]); }
+    const sp = m.state === 'chase' ? 4.05 : m.state === 'hunt' ? 2.8 : 1.7;
+    const dx = m.tgt.x - m.pos.x, dz = m.tgt.z - m.pos.z, l = Math.hypot(dx, dz) || 1;
+    m.pos.x += dx / l * sp * dt; m.pos.z += dz / l * sp * dt;
+    const pp = tmpC.set(m.pos.x, .7, m.pos.z); const n = pushOut(pp, .55); if (n) { m.pos.x = pp.x; m.pos.z = pp.z; if (m.state === 'patrol' && Math.random() < .02) { m.wpi = (m.wpi + 3) % HOR.wp.length; m.tgt.copy(HOR.wp[m.wpi]); } }
+    m.pos.y = 0; m.g.group.position.copy(m.pos); m.g.group.rotation.y = Math.atan2(dx, dz);
+    m.step += dt * sp * 1.4; m.g.body.position.y = Math.abs(Math.sin(m.step)) * .06; m.g.arms.forEach((a, i) => a.rotation.x = -.3 + Math.sin(m.step + i * Math.PI) * .6);
+    if (Math.sin(m.step) > .98 && dist < 18) noiseHit(.12, 120, Math.max(.05, .4 - dist * .02), 2, 'lowpass');
+    // heartbeat when it's near
+    HOR.beat -= dt; if (dist < 15 && HOR.beat <= 0) { sfx(70, 45, .15, 'sine', .5 * (1 - dist / 15)); sfx(60, 40, .15, 'sine', .4 * (1 - dist / 15), .22); HOR.beat = .45 + dist * .06; }
+    // creepy sounds in the dark
+    HOR.amb -= dt; if (HOR.amb <= 0) { HOR.amb = 6 + Math.random() * 10; const k = Math.random(); if (k < .3) noiseHit(.25, 2200, .15, 4); else if (k < .6) sfx(220, 160, 2.2, 'sine', .07); else sfx(400, 900, 1.2, 'triangle', .05); }
+    // caught!
+    if (dist < 1.15 && Math.abs(f.y - m.pos.y) < 2 && !HOR.scare) {
+      HOR.scare = 1.6; noiseHit(1.2, 900, .8, .5); sfx(900, 200, 1, 'sawtooth', .45);
+      if (!HOR.scareEl) { HOR.scareEl = document.createElement('div'); HOR.scareEl.style.cssText = 'position:fixed;inset:0;background:radial-gradient(circle,#600 0%,#000 70%);z-index:20;pointer-events:none;opacity:0;transition:opacity .15s;display:grid;place-items:center;font:400 9vw Lilita One,sans-serif;color:#f22'; HOR.scareEl.textContent = 'CAUGHT!'; document.body.appendChild(HOR.scareEl); }
+      HOR.scareEl.style.opacity = mode === 'desktop' ? 1 : 0; fadeBall.visible = true; fadeMat.opacity = .85; fadeMat.color?.set(0x550000);
+    }
+    if (HOR.scare) { HOR.scare -= dt; if (HOR.scare <= 0) { HOR.scare = 0; HOR.scareEl.style.opacity = 0; fadeBall.visible = false; fadeMat.opacity = 0; fadeMat.color?.set(0x000000); announce('IT CAUGHT YOU. The idols went back... try again.', 4); PMI.horror.enter(); warp(PMI.horror.spawn[0], 0, PMI.horror.spawn[2], 0); } }
+    // escape
+    if (HOR.got >= 5 && !HOR.done && f.z < HOR.z - 41.5) { HOR.done = true; const r = recs(), pb = r.horror == null || HOR.t < r.horror; if (pb) r.horror = HOR.t; me.bananas += 150; save(); try { kaching(); sparkle(); } catch {}
+      announce(`YOU ESCAPED THE DARK JUNGLE! ${fmtT(HOR.t)}${pb ? '  NEW RECORD!' : ''}  +150 BANANAS`, 6); setTimeout(() => goMode('hub'), 3500); syncMenu(); }
+  }
+});
+
+// ================= INFECTION (arena) =================
+const IA = { x: 650, z: 200 };
+defMode({ id: 'infection', name: 'INFECTION', short: 'One gorilla is lava. Survive until the timer ends!', desc: 'One gorilla starts as lava. Tagged gorillas turn lava too. Survivors win if anyone is left when time runs out.',
+  x: IA.x, z: IA.z, hw: 26, hd: 26, atm: [0xd8b08a, 22, 80, 0xffe2c4, 1.3, 1.6], ground: 'stone', amb: 'volcano', spawn: [IA.x, 0, IA.z + 20, 0], gameMode: 'infection', usesBots: true,
+  botSpawn: i => new V3(IA.x + Math.cos(i) * 12, 0, IA.z + Math.sin(i) * 12),
+  hud() { const ents = allEnts(), lava = ents.filter(e => e.infected).length; return IA.count > 0 ? `Round starts in ${Math.ceil(IA.count)}...` : `${player.infected ? 'YOU ARE LAVA: TAG THEM!' : 'SURVIVE!'}  ·  ${fmt(game.time)}  ·  Lava ${lava}/${ents.length}`; },
+  build() {
+    const X = IA.x, Z = IA.z, stone = lam(0xa88a6a), dark = lam(0x6a5440), lava = new THREE.MeshBasicMaterial({ color: 0xff6a1a });
+    const g = add(new THREE.PlaneGeometry(52, 52), lam(0xb89a76), X, .01, Z); g.rotation.x = -Math.PI / 2;
+    for (let i = 0; i < 6; i++) { const a = i / 6 * 6.28; MB.box(X + Math.cos(a) * 15, 1.6, Z + Math.sin(a) * 15, 1.4, 3.2, 1.4, stone); }   // ruined pillars
+    for (const [dx, dz, w, d] of [[-10, -4, 6, 1], [10, 6, 1, 7], [-4, 12, 7, 1], [6, -12, 1, 6], [-16, 10, 1, 5], [16, -8, 5, 1]]) MB.box(X + dx, 1, Z + dz, w, 2, d, dark);   // broken walls
+    // the temple mound in the middle with steps on all sides
+    MB.box(X, .9, Z, 7, 1.8, 7, stone); for (const [sx, sz] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) for (let k = 0; k < 4; k++) { const h = .45 * (4 - k); MB.box(X + sx * (3.85 + k * .7), h / 2, Z + sz * (3.85 + k * .7), sz ? 3 : .7, h, sx ? 3 : .7, stone); }
+    for (const [dx, dz] of [[-18, -18], [18, 18], [-18, 18], [18, -18]]) { plat(X + dx, 2.2, Z + dz, 3.4, 3.4); for (let k = 0; k < 4; k++) MB.box(X + dx + 2.6, .28 + k * .55, Z + dz - 1.4 + k * .9, 1.4, .4, .8, dark); }
+    for (const [dx, dz] of [[-21, 0], [21, 3], [0, -21]]) tree(X + dx, Z + dz, .7, 8, true);
+    for (let i = 0; i < 10; i++) { const a = rnd() * 6.28, d = 6 + rnd() * 16; const p = add(new THREE.CircleGeometry(.6 + rnd() * .8, 10), lava, X + Math.cos(a) * d, .03, Z + Math.sin(a) * d); p.rotation.x = -Math.PI / 2; }
+    put(neon('INFECTION', '#ff6a1a', 5, 1.1), X, 5.5, Z + 24.5);
+  },
+  enter() { IA.count = 5; game.frozen = true; setInfected(player, false); IA.wasOver = false; announce('Get ready! Round starts in 5...', 2); },
+  exit() { game.frozen = false; IA.count = 0; $('roundEnd') && ($('roundEnd').hidden = true); },
+  update(dt) {
+    if (IA.count > 0) { const before = Math.ceil(IA.count); IA.count -= dt; if (Math.ceil(IA.count) !== before && IA.count > 0) sfx(600, 600, .12, 'square', .15); if (IA.count <= 0) { game.frozen = false; newRound(); sfx(900, 1400, .3, 'square', .2); } }
+    // round-end screen
+    const over = game.state === 'over', el = $('roundEnd');
+    if (el) { if (over && mode === 'desktop') { el.hidden = false; const ents = allEnts(); $('reTitle').textContent = game.over || 'ROUND OVER'; $('reList').textContent = 'Survivors: ' + (ents.filter(e => !e.infected).map(e => e.isPlayer ? me.name : e.name).join(', ') || 'nobody'); $('reNext').textContent = `Next round in ${Math.ceil(game.endT)}...`; } else el.hidden = true; }
+    if (over && !IA.wasOver) { IA.wasOver = true; if (!player.infected) { me.bananas += 20; save(); } } if (!over) IA.wasOver = false;
+  }
+});
+
+// ================= HIDE AND SEEK =================
+const HS = { x: 800, z: 200, spots: [], jail: null };
+defMode({ id: 'hide', name: 'HIDE AND SEEK', short: 'Take turns hiding and seeking in Gorilla Village.', desc: 'One round you seek: find every hidden gorilla before time runs out. Next round you hide: stay away from the seeker!',
+  x: HS.x, z: HS.z, hw: 30, hd: 30, atm: [0xbfd8a8, 20, 75, 0xffffff, 1.3, 1.6], ground: 'grass', amb: 'jungle', spawn: [HS.x, 0, HS.z + 24, 0], usesBots: true,
+  botSpawn: i => new V3(HS.x - 6 + i * 2, 0, HS.z + 20),
+  hud() { const ph = HS.phase; if (ph === 'hide') return HS.role === 'seek' ? `Eyes closed! The gorillas are hiding... ${Math.ceil(HS.t)}` : `HIDE! The seeker opens its eyes in ${Math.ceil(HS.t)}`; if (ph === 'seek') return HS.role === 'seek' ? `FIND THEM! ${HS.found}/${bots.length} found  ·  ${Math.ceil(HS.t)}s` : `Stay hidden!  ·  ${Math.ceil(HS.t)}s${HS.hidden ? '  ·  HIDDEN' : ''}`; return `Next round: you ${HS.role === 'seek' ? 'SEEK' : 'HIDE'}  ·  ${Math.ceil(HS.t)}`; },
+  build() {
+    const X = HS.x, Z = HS.z, wall = lam(0xc8a676), roof = lam(0x8a3a2a), crate = lam(0x9a7a4a), bushM = lam(0x3f7d32), hay = lam(0xd8b84a);
+    const g = add(new THREE.PlaneGeometry(60, 60), lam(0x5d9a44), X, .01, Z); g.rotation.x = -Math.PI / 2;
+    const house = (hx, hz, ry) => {
+      const dz = ry ? -1 : 1;
+      cols.push({ ...mkBox(hx, 1.5, hz, 2.6, 1.5, 2.6, 'wood'), sub: [mkBox(hx, 1.4, hz, 2.35, 1.4, 2.35), mkBox(hx, 1, hz + dz * 2.6, .7, 1, .4)] });
+      for (const [ax, az, w, d] of [[-2.6, 0, .2, 5.2], [2.6, 0, .2, 5.2], [0, -dz * 2.6, 5.2, .2]]) add(new THREE.BoxGeometry(w, 3, d), wall, hx + ax, 1.5, hz + az);
+      for (const s of [-1, 1]) add(new THREE.BoxGeometry(1.9, 3, .2), wall, hx + s * 1.65, 1.5, hz + dz * 2.6); add(new THREE.BoxGeometry(1.4, 1, .2), wall, hx, 2.5, hz + dz * 2.6);
+      const rf = add(new THREE.ConeGeometry(4, 1.8, 4), roof, hx, 3.9, hz); rf.rotation.y = Math.PI / 4;
+      HS.spots.push({ x: hx - 1.6, z: hz - dz * 1.6, r: .8, inside: true }, { x: hx + 1.6, z: hz - dz * 1.6, r: .8, inside: true });
+    };
+    for (const [dx, dz, f] of [[-18, -16, 0], [0, -20, 0], [18, -16, 0], [-20, 6, 1], [20, 8, 1], [-8, 14, 1]]) house(X + dx, Z + dz, f);
+    for (const [dx, dz] of [[-10, -4], [9, -2], [14, 20], [-22, 22], [24, -2], [-26, -6]]) { const b = add(BLOBS[(dx + 30) % 5], bushM, X + dx, .75, Z + dz); b.scale.set(1.5, 1.15, 1.5); HS.spots.push({ x: X + dx, z: Z + dz, r: 1.2 }); }
+    for (const [dx, dz] of [[4, 4], [-4, -8], [12, -8], [-14, -2], [6, 18]]) { MB.box(X + dx, .6, Z + dz, 1.2, 1.2, 1.2, crate, 'wood'); MB.box(X + dx + 1.25, .5, Z + dz + .3, 1, 1, 1, crate, 'wood'); HS.spots.push({ x: X + dx, z: Z + dz - 1.2, r: .7 }); }
+    for (const [dx, dz] of [[2, -10], [-16, 14]]) { const h = add(new THREE.SphereGeometry(1.6, 12, 8, 0, Math.PI * 2, 0, Math.PI / 2), hay, X + dx, 0, Z + dz); HS.spots.push({ x: X + dx, z: Z + dz, r: 1.3 }); }
+    MB.cyl(X, 0, 1, Z, 1.1, lam(0x8d8a80), 'stone');   // the well
+    for (const [dx, dz] of [[-26, -26], [26, 24], [26, -24], [-26, 26], [0, 27]]) tree(X + dx, Z + dz, .8, 9, true);
+    // the seeker's hut where you count / the jail bench
+    MB.box(X, .25, Z + 24, 5, .5, 3, lam(0x3a2d55), 'wood'); HS.jail = new V3(X, .5, Z + 24); put(neon('HIDE & SEEK', '#7dff6a', 5, 1), X, 4.2, Z + 26.5);
+  },
+  wanderPt: out => { const s = HS.spots[Math.random() * HS.spots.length | 0]; return out.set(s.x, 0, s.z); },
+  enter() { HS.role = 'seek'; HS.phase = 'lobby'; HS.t = 4; bots.forEach(b => b.mode = {}); window.__botOv = hsBot; announce('Round 1: YOU SEEK. Close your eyes while they hide!', 3); },
+  exit() { fadeBall.visible = false; fadeMat.opacity = 0; },
+  update(dt, t) {
+    HS.t -= dt; const f = meFeet(); HS.hidden = hiddenIn(HS.spots, f);
+    if (HS.phase === 'lobby' && HS.t <= 0) {
+      HS.phase = 'hide'; HS.t = 15; HS.found = 0; const spots = [...HS.spots].sort(() => Math.random() - .5);
+      bots.forEach((b, i) => { b.mode = { hide: spots[i % spots.length], found: false, seeker: false }; });
+      if (HS.role === 'hide') { const s = bots[0]; s.mode.seeker = true; s.mode.hide = null; s.pos.set(HS.x, .3, HS.z + 24); setInfected(s, true, 0); announce('HIDE! The seeker counts to 15...', 3); }
+      else { warp(HS.x, .5, HS.z + 24, Math.PI); announce('Eyes closed... counting to 15!', 3); }
+    }
+    if (HS.phase === 'hide') {
+      if (HS.role === 'seek') { fadeBall.visible = true; fadeMat.opacity = .93; if (mode === 'desktop') { P.x = HS.x; P.z = HS.z + 24; } }
+      if (HS.t <= 0) { HS.phase = 'seek'; HS.t = HS.role === 'seek' ? 100 : 80; fadeBall.visible = false; fadeMat.opacity = 0; announce(HS.role === 'seek' ? 'READY OR NOT, HERE YOU COME! Touch the hidden gorillas.' : 'The seeker is coming! Stay hidden!', 3); sfx(500, 900, .4, 'square', .2); }
+    }
+    if (HS.phase === 'seek') {
+      const me3 = meBody();
+      if (HS.role === 'seek') {
+        for (const b of bots) { if (b.mode.found) continue; if (Math.hypot(b.pos.x - me3.x, b.pos.z - me3.z) < 1.5 && Math.abs(b.pos.y - f.y) < 1.8) { b.mode.found = true; HS.found++; sfx(700, 1400, .2, 'triangle', .25); announce(`FOUND ${b.name}! ${HS.found}/${bots.length}`); } }
+        if (HS.found >= bots.length) hsEnd(true, `YOU FOUND EVERYONE! Seeker wins!`);
+        else if (HS.t <= 0) hsEnd(false, `TIME! ${bots.length - HS.found} gorillas stayed hidden. Hiders win!`);
+      } else {
+        const s = bots.find(b => b.mode.seeker); if (s) {
+          const eye = s.pos.clone(); eye.y += 1.4; const d = Math.hypot(s.pos.x - f.x, s.pos.z - f.z);
+          const sees = d < (HS.hidden ? 2.3 : 12) && canSee(eye, me3);
+          if (sees) { if (!s.mode.chase) { announce('THE SEEKER SPOTTED YOU! RUN!', 1.5); sfx(400, 200, .4, 'sawtooth', .2); } s.mode.chase = true; s.mode.last = f.clone(); } else if (s.mode.chase && d > 16) s.mode.chase = false;
+          if (d < 1.2 && Math.abs(s.pos.y - f.y) < 1.8) hsEnd(false, `${s.name} FOUND YOU! Seeker wins!`);
+          for (const b of bots) if (!b.mode.seeker && !b.mode.found && Math.hypot(b.pos.x - s.pos.x, b.pos.z - s.pos.z) < 1.3) { b.mode.found = true; announce(`The seeker found ${b.name}`, 1.2); }
+        }
+        if (HS.phase === 'seek' && HS.t <= 0) hsEnd(true, 'YOU STAYED HIDDEN! Hiders win!');
+      }
+    }
+  }
+});
+function hsEnd(playerWon, msg) {
+  HS.phase = 'lobby'; HS.t = 7; announce(msg, 5); if (playerWon) { me.bananas += 40; save(); try { kaching(); } catch {} syncMenu(); }
+  bots.forEach(b => { setInfected(b, false); b.mode = {}; });
+  HS.role = HS.role === 'seek' ? 'hide' : 'seek'; setTimeout(() => announce(`Next round: you ${HS.role === 'seek' ? 'SEEK' : 'HIDE'}`, 3), 5200);
+}
+function hsBot(b) {
+  if (!b.mode) return null;
+  if (HS.phase === 'lobby') return { x: HS.x + (bots.indexOf(b) - 3) * 2, z: HS.z + 20, speed: 2.5 };
+  if (b.mode.found) return { x: HS.jail.x + (bots.indexOf(b) - 3) * .7, z: HS.jail.z, speed: 3 };
+  if (b.mode.seeker) {
+    if (HS.phase === 'hide') return 'stay';
+    if (b.mode.chase && b.mode.last) return { x: b.mode.last.x, z: b.mode.last.z, speed: 4.1 };
+    if (!b.mode.visit || Math.hypot(b.pos.x - b.mode.visit.x, b.pos.z - b.mode.visit.z) < 1.2) b.mode.visit = HS.spots[Math.random() * HS.spots.length | 0];
+    return { x: b.mode.visit.x, z: b.mode.visit.z, speed: 3.2 };
+  }
+  if (b.mode.hide) { const d = Math.hypot(b.pos.x - b.mode.hide.x, b.pos.z - b.mode.hide.z); return d < .5 ? 'stay' : { x: b.mode.hide.x, z: b.mode.hide.z, speed: 3.8 }; }
+  return 'stay';
+}
+
+// ================= LAVA RISING (original mode) =================
+const LR = { x: 500, z: 400, R: 12 };
+defMode({ id: 'lava', name: 'LAVA RISING', short: 'The crater fills with lava. Climb to survive!', desc: 'Press START. The lava rises faster and faster. Keep climbing the rocks and towers. Touch the lava and you are out.',
+  x: LR.x, z: LR.z, hw: 19, hd: 19, atm: [0x5a2a1a, 18, 80, 0xffb080, 1.1, 1.2], ground: 'stone', amb: 'volcano', spawn: [LR.x, 0, LR.z + 15.5, 0],
+  hud() { const r = recs(); return LR.on ? `SURVIVE!  ·  ${fmtT(LR.t)}  ·  Lava height ${Math.max(0, LR.y).toFixed(1)} m  ·  Best ${fmtT(r.lava)}` : `Press START on the panel  ·  Best ${fmtT(r.lava)}`; },
+  build() {
+    const X = LR.x, Z = LR.z, rockM = lam(0x4a3a34), hot = lam(0x6a3a2a), ash = lam(0x3a3230);
+    const g = add(new THREE.PlaneGeometry(38, 38), ash, X, .01, Z); g.rotation.x = -Math.PI / 2;
+    // crater rim: a ring of rocks you can't get over without the start button
+    for (let i = 0; i < 28; i++) { const a = i / 28 * 6.28, x = X + Math.cos(a) * (LR.R + .8), z = Z + Math.sin(a) * (LR.R + .8); if (i === 7) continue; MB.box(x, 1.6, z, 2.8, 3.2, 1.4, rockM).rotation.y = -a; addBox(x, 1.6, z, 1.3, 1.6, 1.3, 'stone'); }
+    // towers, rocks and platforms going up to 34 m (three spirals so there's always a way up)
+    for (let s = 0; s < 3; s++) { let a = s * 2.09, y = .9; while (y < 34) { const r = 4 + Math.sin(y * .7 + s) * 3.3, x = X + Math.cos(a) * r, z = Z + Math.sin(a) * r;
+      if ((y * 10 | 0) % 3 === 0) MB.rockTop(x, y, z, 1.1, hot); else MB.box(x, y - .2, z, 2, .4, 2, rockM);
+      y += .85 + (s * .07); a += 2.7 / Math.max(2.5, r); } }
+    MB.cyl(X, 0, 34, Z, .9, rockM, 'stone'); MB.box(X, 34.2, Z, 4, .4, 4, gold, 'stone'); put(neon('THE TOP', '#ffd23f', 2.4, .5), X, 36, Z);
+    // lava
+    LR.tex = canvasTex(128, 128, (cg, w, h) => { cg.fillStyle = '#ff5a10'; cg.fillRect(0, 0, w, h); for (let i = 0; i < 60; i++) { cg.fillStyle = ['#ffd23f', '#ff8a1a', '#b8280a'][i % 3]; cg.beginPath(); cg.arc(Math.random() * w, Math.random() * h, 3 + Math.random() * 10, 0, 7); cg.fill(); } }, [4, 4]);
+    LR.lava = add(new THREE.CircleGeometry(LR.R + 1.6, 40), new THREE.MeshBasicMaterial({ map: LR.tex }), X, -.5, Z); LR.lava.rotation.x = -Math.PI / 2;
+    LR.glow = new THREE.PointLight(0xff6a1a, 30, 22, 1.5); GR.lava.add(LR.glow);
+    // the lobby outside the crater
+    MB.box(X, .15, Z + 16, 8, .3, 3.2, lam(0x2a2220), 'stone');
+    const PL = makePanel(X, Z + 17.5, Math.PI, GR.lava);
+    at(PL.g, new THREE.BoxGeometry(2, 1.1, .08), lam(0x1b1430), 0, 1.3, -.02);
+    addButton(PL, 0, 1.45, 1.6, .3, { style: 'act', font: 44, label: () => LR.on ? 'GOOD LUCK!' : 'START', act: () => { if (LR.on) return; LR.on = true; LR.t = 0; LR.y = -.5; LR.v = .12; warp(LR.x, 0, LR.z + 6, Math.PI); announce('THE LAVA IS RISING! CLIMB!', 3); sfx(120, 60, 1.5, 'sawtooth', .3); } });
+    put(neon('LAVA RISING', '#ff6a1a', 5, 1.1), X, 4.2, Z + 18.5, Math.PI);
+  },
+  enter() { LR.on = false; LR.y = -.5; LR.lava.position.y = -.5; },
+  update(dt, t) {
+    LR.tex.offset.x += dt * .03; LR.tex.offset.y += dt * .02; LR.glow.position.set(LR.x, LR.lava.position.y + 2, LR.z); LR.glow.intensity = 25 + Math.sin(t * 3) * 6;
+    if (!LR.on) { LR.lava.position.y = -.5; return; }
+    LR.t += dt; LR.v = .12 + LR.t * .0018; LR.y += LR.v * dt; LR.lava.position.y = LR.y;
+    const f = meFeet(), inside = Math.hypot(f.x - LR.x, f.z - LR.z) < LR.R + .6;
+    if (inside && f.y < LR.y + .15) {
+      LR.on = false; const r = recs(), pb = r.lava == null || LR.t > r.lava; if (pb) r.lava = LR.t; const reward = Math.min(100, Math.floor(LR.t / 3)); me.bananas += reward; save();
+      sfx(300, 80, .8, 'sawtooth', .35); announce(`TOO HOT! You survived ${fmtT(LR.t)}${pb ? ' NEW RECORD!' : ''}  +${reward} BANANAS`, 5); warp(LR.x, 0, LR.z + 15.5, 0); syncMenu();
+    }
+  }
+});
+
+// ================= BANANA BLITZ (original mode) =================
+const BB = { x: 650, z: 400, items: [] };
+defMode({ id: 'banana', name: 'BANANA BLITZ', short: 'Bananas rain from the sky. Grab the most in 60 seconds!', desc: 'Bananas fall from the sky for 60 seconds. Gold ones are worth 5. Watch out for falling coconuts: they bonk you and cost 3 points!',
+  x: BB.x, z: BB.z, hw: 20, hd: 20, atm: [0xbfe8f2, 25, 80, 0xffffff, 1.4, 1.7], ground: 'sand', amb: 'beach', spawn: [BB.x, 0, BB.z + 14, 0], usesBots: true,
+  botSpawn: i => new V3(BB.x - 7 + i * 2.2, 0, BB.z + 10),
+  hud() { return BB.phase === 'play' ? `${Math.ceil(BB.t)}s  ·  You ${BB.score.me}  ·  Leader: ${bbLeader()}` : BB.phase === 'count' ? `Get ready... ${Math.ceil(BB.t)}` : `Next round in ${Math.ceil(BB.t)}`; },
+  build() {
+    const X = BB.x, Z = BB.z, sand = lam(0xe8d49a), palm = M.bark, frond = lam(0x3fae4f);
+    const g = add(new THREE.PlaneGeometry(40, 40), sand, X, .01, Z); g.rotation.x = -Math.PI / 2;
+    for (let i = 0; i < 14; i++) { const a = i / 14 * 6.28, x = X + Math.cos(a) * 17.5, z = Z + Math.sin(a) * 17.5; const tr = add(new THREE.CylinderGeometry(.18, .28, 7, 7), palm, x, 3.5, z); tr.rotation.z = Math.sin(i) * .15; addCyl(x, z, .3, 0, 7, 'wood');
+      for (let k = 0; k < 6; k++) { const f = add(new THREE.BoxGeometry(2.6, .05, .5), frond, x + Math.cos(k) * 1.1, 7, z + Math.sin(k) * 1.1); f.rotation.set(0, -k, -.35); } }
+    for (const [dx, dz] of [[-6, -5], [7, 3], [-2, 8], [5, -9]]) rock(X + dx, Z + dz, .9);
+    plat(X - 9, 1.6, Z - 2, 3, 3); plat(X + 10, 1.6, Z - 6, 3, 3);
+    put(neon('BANANA BLITZ', '#ffd23f', 5, 1.1), X, 5, Z + 18.5, Math.PI);
+    BB.bGeo = new THREE.TorusGeometry(.18, .055, 8, 14, 2.2); BB.bMat = lam(0xffd23f, { flatShading: false }); BB.gMat = gold; BB.cGeo = new THREE.SphereGeometry(.22, 10, 8); BB.cMat = lam(0x6a4a2a);
+    BB.shadow = new THREE.CircleGeometry(.4, 14); BB.sMat = new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: .3, depthWrite: false });
+  },
+  enter() { BB.phase = 'wait'; BB.t = 3; BB.score = { me: 0 }; bots.forEach(b => BB.score[b.name] = 0); window.__botOv = bbBot; },
+  exit() { BB.items.forEach(i => { GR.banana.remove(i.m); GR.banana.remove(i.sh); }); BB.items = []; },
+  update(dt, t) {
+    BB.t -= dt;
+    if (BB.phase === 'wait' && BB.t <= 0) { BB.phase = 'count'; BB.t = 3; BB.score = { me: 0 }; bots.forEach(b => BB.score[b.name] = 0); announce('BANANA BLITZ! Get ready...', 2); }
+    else if (BB.phase === 'count' && BB.t <= 0) { BB.phase = 'play'; BB.t = 60; BB.spawn = 0; sfx(700, 1400, .3, 'square', .2); announce('GO! GRAB THE BANANAS!', 1.5); }
+    else if (BB.phase === 'play') {
+      BB.spawn -= dt; if (BB.spawn <= 0) { BB.spawn = .35; bbDrop(Math.random() < .2 ? 'coco' : Math.random() < .07 ? 'gold' : 'banana'); }
+      if (BB.t <= 0) {
+        BB.phase = 'wait'; BB.t = 8; const win = bbLeader(), mine = BB.score.me, won = win.startsWith('You (');
+        const reward = Math.min(80, Math.max(0, mine)); me.bananas += reward; save(); syncMenu();
+        announce(`${won ? 'YOU WIN!' : win + ' WINS!'}  You got ${mine} points (+${reward} bananas)`, 5); BB.items.forEach(i => { GR.banana.remove(i.m); GR.banana.remove(i.sh); }); BB.items = [];
+      }
+    }
+    // falling and landed items
+    const me3 = meBody(), f = meFeet();
+    for (let k = BB.items.length - 1; k >= 0; k--) {
+      const it = BB.items[k];
+      if (it.y > it.gy) { it.vy -= 9.8 * dt; it.y = Math.max(it.gy, it.y + it.vy * dt); if (it.y === it.gy) { it.landed = true; if (it.kind === 'coco') { noiseHit(.15, 200, .3); if (Math.hypot(f.x - it.x, f.z - it.z) < 1.2 && f.y < 2.5) { BB.score.me -= 3; MS.bonk = 1.2; announce('BONK! A coconut! -3', 1.2); sfx(300, 100, .3, 'square', .25); } for (const b of bots) if (Math.hypot(b.pos.x - it.x, b.pos.z - it.z) < 1.2) { BB.score[b.name] -= 3; b.stun = 1.2; } } } }
+      it.m.position.set(it.x, it.y + .25, it.z); it.m.rotation.y += dt * 3; it.sh.material.opacity = it.landed ? 0 : .35;
+      if (it.landed) it.life -= dt;
+      if (it.kind !== 'coco') {
+        const grabbed = Math.hypot(me3.x - it.x, me3.z - it.z) < 1.1 && Math.abs(f.y - it.y) < 2 ? 'me' : bots.find(b => Math.hypot(b.pos.x - it.x, b.pos.z - it.z) < .9)?.name;
+        if (grabbed) { const v = it.kind === 'gold' ? 5 : 1; BB.score[grabbed] = (BB.score[grabbed] || 0) + v; if (grabbed === 'me') sfx(900, 1500, .1, 'triangle', .2); it.life = -1; }
+      }
+      if (it.life <= 0) { GR.banana.remove(it.m); GR.banana.remove(it.sh); BB.items.splice(k, 1); }
+    }
+    if (MS.bonk > 0) { MS.bonk -= dt; vel.x *= .5; vel.z *= .5; }
+  }
+});
+function bbDrop(kind) {
+  const a = Math.random() * 6.28, d = Math.sqrt(Math.random()) * 15, x = BB.x + Math.cos(a) * d, z = BB.z + Math.sin(a) * d;
+  const gy = scanFloor(x, z, 5) ?? 0;
+  const m = new THREE.Mesh(kind === 'coco' ? BB.cGeo : BB.bGeo, kind === 'coco' ? BB.cMat : kind === 'gold' ? BB.gMat : BB.bMat); GR.banana.add(m);
+  const sh = new THREE.Mesh(BB.shadow, BB.sMat.clone()); sh.rotation.x = -Math.PI / 2; sh.position.set(x, gy + .03, z); GR.banana.add(sh);
+  BB.items.push({ kind, x, z, y: gy + 14, gy, vy: 0, m, sh, life: kind === 'coco' ? 1 : 7, landed: false });
+}
+function bbLeader() { let best = 'You', bv = BB.score.me; for (const k in BB.score) if (k !== 'me' && BB.score[k] > bv) { bv = BB.score[k]; best = k; } return `${best} (${bv})`; }
+function bbBot(b) {
+  if (BB.phase !== 'play') return { x: BB.x + (bots.indexOf(b) - 3) * 2, z: BB.z + 10, speed: 2 };
+  let best = null, bd = 1e9; for (const it of BB.items) { if (it.kind === 'coco') continue; const d = Math.hypot(it.x - b.pos.x, it.z - b.pos.z) + (it.landed ? 0 : 3); if (d < bd) { bd = d; best = it; } }
+  return best ? { x: best.x, z: best.z, speed: 3.3 } : { x: BB.x, z: BB.z, speed: 2 };
+}
+
+// ================= KING OF THE CANOPY (original mode) =================
+const KC = { x: 800, z: 400, R: 3.2, H: 3 };
+defMode({ id: 'king', name: 'KING OF THE CANOPY', short: 'Stand on the throne alone to score. First to 40 wins!', desc: 'Climb the giant stump and hold the throne. You only score when you are the only one up there, so knock the other gorillas off!',
+  x: KC.x, z: KC.z, hw: 24, hd: 24, atm: [0xa8d8b4, 22, 80, 0xffffff, 1.3, 1.6], ground: 'grass', amb: 'jungle', spawn: [KC.x, 0, KC.z + 18, 0], usesBots: true,
+  botSpawn: i => new V3(KC.x + Math.cos(i * .9) * 14, 0, KC.z + Math.sin(i * .9) * 14),
+  hud() { const lead = kcLeader(); return KC.phase === 'play' ? `You ${Math.floor(KC.score.me)}/40  ·  Leader ${lead}  ·  ${KC.king ? 'KING: ' + (KC.king === 'me' ? 'YOU!' : KC.king) : 'Nobody holds the throne'}  ·  ${fmt(KC.t)}` : `Next round in ${Math.ceil(KC.t)}`; },
+  build() {
+    const X = KC.x, Z = KC.z, bark = M.bark, top = lam(0xc8a676), wood = lam(0x8a6a44);
+    const g = add(new THREE.PlaneGeometry(48, 48), lam(0x4f8a3a), X, .01, Z); g.rotation.x = -Math.PI / 2;
+    MB.cyl(X, 0, KC.H, Z, KC.R, bark, 'wood', 16); add(new THREE.CylinderGeometry(KC.R, KC.R, .1, 24), top, X, KC.H + .05, Z);
+    for (let r = .6; r < KC.R; r += .6) { const ring = add(new THREE.TorusGeometry(r, .02, 4, 32), lam(0x8a6a44), X, KC.H + .11, Z); ring.rotation.x = Math.PI / 2; }
+    const crown = add(new THREE.CylinderGeometry(.35, .3, .3, 6, 1, true), gold, X, KC.H + 2.4, Z); KC.crown = crown;
+    // stairs on four sides
+    for (const [sx, sz] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) for (let k = 0; k < 8; k++) { const r = KC.R + .35 + (7 - k) * .7, h = (k + 1) * .375; MB.box(X + sx * r, h / 2, Z + sz * r, sz ? 2.4 : .7, h, sx ? 2.4 : .7, wood, 'wood'); }
+    // bounce mushrooms and a rope for shortcuts
+    for (const [dx, dz] of [[6, 6], [-6, -6]]) { add(new THREE.SphereGeometry(1.1, 16, 8, 0, Math.PI * 2, 0, Math.PI / 2), lam(0xd8202a), X + dx, .2, Z + dz).scale.y = .6; addCyl(X + dx, Z + dz, 1, 0, .8, 'leaf'); PADS.push({ x: X + dx, z: Z + dz, y: .8, r: 1, power: 10, zone: 'king', kind: 'mushroom' }); }
+    MB.box(X - 6, 6, Z + 6, .3, .3, 4, wood, 'wood'); for (const s of [-1, 1]) MB.cyl(X - 6, 0, 6.1, Z + 6 + s * 2, .15, bark); window.__ropeHang(GR.king, 'king', X - 6, Z + 6, 5.9);
+    for (let i = 0; i < 16; i++) { const a = i / 16 * 6.28; tree(X + Math.cos(a) * 21, Z + Math.sin(a) * 21, .8, 9 + i % 3, i % 2 === 0, false); }
+    put(neon('KING OF THE CANOPY', '#ffd23f', 6, 1), X, 7.5, Z - 14);
+  },
+  enter() { KC.phase = 'wait'; KC.t = 3; KC.score = { me: 0 }; KC.king = null; window.__botOv = kcBot; },
+  update(dt, t) {
+    KC.t -= dt; KC.crown.rotation.y += dt * 2; KC.crown.position.y = KC.H + 2.4 + Math.sin(t * 2) * .15;
+    if (KC.phase === 'wait' && KC.t <= 0) { KC.phase = 'play'; KC.t = 180; KC.score = { me: 0 }; bots.forEach(b => KC.score[b.name] = 0); announce('GO! Take the throne!', 2); sfx(600, 1200, .3, 'square', .2); }
+    if (KC.phase !== 'play') return;
+    const on = e => Math.hypot(e.x - KC.x, e.z - KC.z) < KC.R - .1 && e.y > KC.H - .4;
+    const f = meFeet(), list = []; if (on(f)) list.push('me'); for (const b of bots) if (on(b.pos)) list.push(b.name);
+    KC.king = list.length === 1 ? list[0] : null;
+    if (KC.king) { KC.score[KC.king] = (KC.score[KC.king] || 0) + dt; if (KC.king === 'me' && Math.floor(KC.score.me) !== KC.lastS) { KC.lastS = Math.floor(KC.score.me); sfx(800, 900, .05, 'triangle', .1); } }
+    // shoving: run into a gorilla to knock it back
+    const me3 = meBody(), spd = Math.hypot(vel.x, vel.z);
+    for (const b of bots) { const dx = b.pos.x - me3.x, dz = b.pos.z - me3.z, d = Math.hypot(dx, dz); if (d < 1.2 && Math.abs(b.pos.y - f.y) < 1.5) {
+      if (spd > 2 || mode === 'vr') { b.vel.x += dx / d * 7; b.vel.z += dz / d * 7; b.vel.y = 3; b.stun = .9; sfx(250, 120, .15, 'square', .2); }
+      else if (b.stun <= 0) { vel.x -= dx / d * 4; vel.z -= dz / d * 4; vel.y = Math.max(vel.y, 2); } } }
+    const winner = Object.keys(KC.score).find(k => KC.score[k] >= 40);
+    if (winner || KC.t <= 0) {
+      const w = winner || kcLeaderKey(); KC.phase = 'wait'; KC.t = 8; const won = w === 'me';
+      if (won) { me.bananas += 60; save(); try { kaching(); sparkle(); } catch {} syncMenu(); }
+      announce(won ? 'YOU ARE THE KING OF THE CANOPY! +60 BANANAS' : `${w} IS KING OF THE CANOPY!`, 5);
+    }
+  }
+});
+function kcLeaderKey() { let best = 'me', bv = -1; for (const k in KC.score) if (KC.score[k] > bv) { bv = KC.score[k]; best = k; } return best; }
+function kcLeader() { const k = kcLeaderKey(); return `${k === 'me' ? 'You' : k} ${Math.floor(KC.score[k] || 0)}`; }
+function kcBot(b) {
+  if (KC.phase !== 'play') return 'stay';
+  const dx = b.pos.x - KC.x, dz = b.pos.z - KC.z, d = Math.hypot(dx, dz);
+  if (b.pos.y > KC.H - .5) return { x: KC.x + Math.sin(performance.now() / 900 + bots.indexOf(b)) * 1.2, z: KC.z + Math.cos(performance.now() / 1100 + bots.indexOf(b)) * 1.2, speed: 2.2 };
+  // pick the nearest stairway and walk up it
+  const ax = Math.abs(dx) > Math.abs(dz) ? Math.sign(dx) : 0, az = ax ? 0 : Math.sign(dz) || 1;
+  const off = ax ? Math.abs(dz) : Math.abs(dx);
+  if (off > .8 || d > 9.5) return { x: KC.x + ax * 9.5, z: KC.z + az * 9.5, speed: 3.6 };
+  return { x: KC.x, z: KC.z, speed: 3.4 };
+}
+
+// ================= PORTALS =================
+function previewArt(kind) {
+  return (g, w, h) => {
+    const sky = (a, b) => { const gr = g.createLinearGradient(0, 0, 0, h); gr.addColorStop(0, a); gr.addColorStop(1, b); g.fillStyle = gr; g.fillRect(0, 0, w, h); };
+    if (kind === 'onlyup') { sky('#8fd0f0', '#d8f2ff'); g.fillStyle = '#6b4a30'; g.fillRect(w / 2 - 14, 30, 28, h); for (let i = 0; i < 9; i++) { g.fillStyle = ['#3fae4f', '#8d8a80', '#9a6b3e', '#7dc26a'][i % 4]; g.fillRect(w / 2 + (i % 2 ? 20 : -80), h - 20 - i * 16, 60, 8); } g.fillStyle = '#ffd23f'; g.fillRect(w / 2 - 40, 24, 80, 8); }
+    else if (kind === 'horror') { sky('#000', '#0a140c'); g.fillStyle = '#1a1a1a'; for (let i = 0; i < 10; i++) g.fillRect(i * 38, 20 + (i * 13) % 40, 6, h); g.fillStyle = '#ff2020'; for (const s of [-1, 1]) { g.beginPath(); g.arc(w / 2 + s * 14, h / 2, 5, 0, 7); g.fill(); } }
+    else if (kind === 'infection') { sky('#e8b080', '#c88a5a'); g.fillStyle = '#ff5a10'; g.beginPath(); g.arc(w * .3, h * .6, 22, 0, 7); g.fill(); g.fillStyle = '#3b2a20'; for (let i = 0; i < 4; i++) { g.beginPath(); g.arc(w * .45 + i * 40, h * .62, 16, 0, 7); g.fill(); } }
+    else if (kind === 'hide') { sky('#a8d8f0', '#8fc070'); g.fillStyle = '#c8a676'; for (let i = 0; i < 3; i++) g.fillRect(30 + i * 110, h - 70, 60, 50); g.fillStyle = '#8a3a2a'; for (let i = 0; i < 3; i++) { g.beginPath(); g.moveTo(20 + i * 110, h - 70); g.lineTo(60 + i * 110, h - 100); g.lineTo(100 + i * 110, h - 70); g.fill(); } g.fillStyle = '#3f7d32'; g.beginPath(); g.arc(w / 2, h - 20, 26, 0, 7); g.fill(); g.fillStyle = '#fff'; g.font = '700 30px Nunito'; g.fillText('?', w / 2 - 8, h - 12); }
+    else if (kind === 'parkour') { sky('#cfe6ff', '#9fd0ff'); g.fillStyle = '#7dff6a'; g.fillRect(0, h - 20, w, 20); for (let i = 0; i < 6; i++) { g.fillStyle = ['#7dff6a', '#ffd23f', '#ff4f6a'][i >> 1]; g.fillRect(20 + i * 58, h - 40 - i * 12, 36, 10); } }
+    else if (kind === 'free') { sky('#8fc7a8', '#4f8a3a'); g.fillStyle = '#2f7d32'; for (let i = 0; i < 8; i++) { g.beginPath(); g.arc(20 + i * 50, h - 30, 30, 0, 7); g.fill(); } g.fillStyle = '#e8d49a'; g.fillRect(w * .62, h * .55, 90, 30); g.fillStyle = '#fff'; g.fillRect(w * .1, h * .3, 50, 30); }
+    else if (kind === 'lava') { sky('#3a1a10', '#ff5a10'); g.fillStyle = '#ff8a1a'; g.fillRect(0, h - 40, w, 40); g.fillStyle = '#4a3a34'; for (let i = 0; i < 5; i++) g.fillRect(40 + i * 60, h - 60 - i * 18, 40, 10); }
+    else if (kind === 'banana') { sky('#bfe8f2', '#e8d49a'); for (let i = 0; i < 14; i++) { g.strokeStyle = i % 5 ? '#ffd23f' : '#c8a020'; g.lineWidth = 6; g.beginPath(); g.arc(20 + (i * 53) % (w - 40), 20 + (i * 37) % (h - 50), 10, .3, 2.6); g.stroke(); } }
+    else if (kind === 'king') { sky('#a8d8f0', '#4f8a3a'); g.fillStyle = '#6b4a30'; g.fillRect(w / 2 - 50, h - 70, 100, 70); g.fillStyle = '#ffd23f'; g.beginPath(); g.moveTo(w / 2 - 22, 60); g.lineTo(w / 2 - 22, 36); g.lineTo(w / 2 - 10, 48); g.lineTo(w / 2, 30); g.lineTo(w / 2 + 10, 48); g.lineTo(w / 2 + 22, 36); g.lineTo(w / 2 + 22, 60); g.fill(); }
+  };
+}
+const PORTAL_DEFS = [
+  { target: 'onlyup', title: 'ONLY UP', color: '#7dff6a', style: 'wood', side: -1, z: -24, desc: 'Climb a giant tower to the sky. Falling sends you back down!' },
+  { target: 'parkour', title: 'PARKOUR', color: '#5ff3ff', style: 'stone', side: -1, z: -10, desc: 'Three obstacle courses with moving platforms and climbing walls.' },
+  { target: 'lava', title: 'LAVA RISING', color: '#ff6a1a', style: 'lava', side: -1, z: 4, desc: 'The crater fills with lava. Keep climbing to survive!' },
+  { target: 'king', title: 'KING OF THE CANOPY', color: '#ffd23f', style: 'wood', side: -1, z: 18, desc: 'Hold the throne alone to score. Knock the others off!' },
+  { target: 'horror', title: 'HORROR', color: '#ff2020', style: 'dark', side: 1, z: -24, desc: 'Find 5 idols in the dark jungle and escape. Something hunts you...' },
+  { target: 'hide', title: 'HIDE AND SEEK', color: '#c77dff', style: 'stone', side: 1, z: -10, desc: 'Take turns hiding and seeking in Gorilla Village.' },
+  { target: 'infection', title: 'INFECTION', color: '#ff8a3a', style: 'lava', side: 1, z: 4, desc: 'One gorilla is lava. Tagged gorillas turn lava. Survive!' },
+  { target: 'banana', title: 'BANANA BLITZ', color: '#ffe14d', style: 'crystal', side: 1, z: 18, desc: 'Bananas rain from the sky! Grab the most in 60 seconds.' },
+];
+function buildPortals() {
+  cur = GR.hub;
+  for (const d of PORTAL_DEFS) buildPortal({ ...d, x: HUBX + d.side * 16, z: HUBZ + d.z, ry: d.side < 0 ? Math.PI / 2 : -Math.PI / 2, preview: previewArt(d.target) });
+  buildPortal({ target: 'classic', title: 'FREE ROAM', color: '#9fe3a8', style: 'wood', x: HUBX + 13, z: HUBZ + 33, ry: -Math.PI / 2, desc: 'The whole Wild World: 16 areas, no enemies, no timers.', preview: previewArt('free') });
+  // a portal back to the hub at the start of every mode
+  for (const m of PLAYM) { if (m.id === 'hub') continue; cur = GR[m.id]; const [sx, , sz] = m.spawn; const p = { target: 'hub', title: 'BACK TO HUB', color: '#ffffff', style: 'stone', x: sx + 5, z: sz + 1.5, ry: -Math.PI / 2, desc: 'Return to the Wild Hub.', preview: previewArt('free'), zone: m.id }; const g0 = PORTALS.length; buildPortal(p); const P0 = PORTALS[g0]; GR.hub.remove(P0.g); GR[m.id].add(P0.g); }
+  // and one by spawn in the classic world
+  cur = GR.jungle; { const g0 = PORTALS.length; buildPortal({ target: 'hub', title: 'THE WILD HUB', color: '#ffd23f', style: 'wood', x: 6.5, z: -13, ry: -Math.PI / 2, desc: 'All the game modes are in the Wild Hub. Walk in!', preview: previewArt('king'), zone: 'jungle' }); const P0 = PORTALS[g0]; GR.hub.remove(P0.g); GR.jungle.add(P0.g); }
+}
+
+// ================= BUILD EVERYTHING =================
+function buildModes() {
+  for (const m of PLAYM) {
+    cur = GR[m.id]; const n0 = cols.length, mv0 = MOVERS.length;
+    try { m.build(); } catch (e) { console.error('mode build failed', m.id, e); }
+    MOVERS.slice(mv0).forEach(mv => mv.zone = m.id);
+  }
+  const n0 = cols.length; buildPortals();
+  // every collider east of x = 300 goes into the mode list (the classic world never has to check them)
+  for (let i = cols.length - 1; i >= 0; i--) if (cols[i].x > 300) MCOLS.push(cols.splice(i, 1)[0]);
+  for (const b of TREEB.values()) { b.w.build(b.g); b.l.build(b.g); }
+  cur = GR.jungle;
+  window.__AMBMAP = Object.fromEntries(PLAYM.map(m => [m.id, m.amb || 'jungle']));
+  // bots: modes can steer them
+  $('mbHub').addEventListener('click', () => goMode('hub'));
+  window.__modeBotOv = b => (curMode && window.__botOv && isModeZone(zoneOf(b.pos.x, b.pos.z))) ? window.__botOv(b) : null;
+}
+function startInHub() { if (!me.tut) { curMode = FREE; return; } curMode = null; doSwap('hub'); }
+buildTravelStone(); buildStatues(); buildActivities(); buildModes();
 const clock = new THREE.Clock(); let boardT = 0;
 renderer.setAnimationLoop(() => {
   const dt = Math.min(clock.getDelta(), .05), t = clock.elapsedTime;
@@ -5598,7 +6443,7 @@ function stepFrame(dt, t) {
   if (GR.desert.visible) for (const m of tumbles) { m.position.x += m.userData.v * dt; m.rotation.z -= m.userData.v * dt / .45; if (m.position.x > 70) m.position.x = 50; }
   if (GR.snow.visible) { const a = snowGeo.attributes.position.array; for (let i = 0; i < a.length; i += 3) { a[i + 1] -= 1.3 * dt; a[i] += Math.sin(t + i) * .3 * dt; if (a[i + 1] < 0) a[i + 1] = 14; } snowGeo.attributes.position.needsUpdate = true; }
   if (GR.shop.visible) { const pz = playerFeet(); for (const h of hats) if (Math.abs(h.position.z - pz.z) < 2.5 && Math.abs(h.position.x - pz.x) < 2) h.rotation.y += dt * .8; }
-  updateShopkeeper(dt, t); updateRopes(dt, t); updateStage(dt, t); updateNPCs(dt, t); updateExtras(dt, t); updateStatues(dt, t); updateActivities(dt, t); tickPets(t); updateBranch(dt); updateTut(dt); updateSecrets(dt, t); updateQuests(dt); updateAmb(dt);
+  updateShopkeeper(dt, t); updateRopes(dt, t); updateStage(dt, t); updateNPCs(dt, t); updateExtras(dt, t); updateStatues(dt, t); updateActivities(dt, t); updateModes(dt, t); tickPets(t); updateBranch(dt); updateTut(dt); updateSecrets(dt, t); updateQuests(dt); updateAmb(dt);
   if (GR.city.visible) for (const c of cars) { c.position.x += c.userData.v * dt; if (c.position.x > 210) c.position.x = -210; if (c.position.x < -210) c.position.x = 210; }
   pressCd -= dt;
   for (const b of buttons) if (b.t > 0) { b.t -= dt; b.mesh.position.z = b.t > 0 ? .065 : .09; }
@@ -5607,7 +6452,7 @@ function stepFrame(dt, t) {
   if (msgT > 0 && (msgT -= dt) <= 0) { $('msg').style.opacity = 0; hudPlane.visible = false; }
   if ((boardT -= dt) <= 0) {
     boardT = .5; syncBadge(); drawBoard(); if (questDirty) { drawQuests(); questDirty = false; }
-    if (mode === 'desktop') { const ents = allEnts(); $('hud').textContent = `${MODES[game.mode].name}  ·  ${game.mode === 'casual' ? 'HANGING OUT' : player.iced ? 'FROZEN' : player.infected ? (game.mode === 'infection' ? 'YOU ARE LAVA' : 'YOU ARE IT') : 'SAFE'}  ·  ${fmt(game.time)}  ·  ${me.bananas} bananas${rec ? '  ·  REC ' + Math.floor(recT) + 's' : ''}`; }
+    if (mode === 'desktop') { const ents = allEnts(); $('hud').textContent = `${MODES[game.mode].name}  ·  ${game.mode === 'casual' ? 'HANGING OUT' : player.iced ? 'FROZEN' : player.infected ? (game.mode === 'infection' ? 'YOU ARE LAVA' : 'YOU ARE IT') : 'SAFE'}  ·  ${fmt(game.time)}  ·  ${me.bananas} bananas${rec ? '  ·  REC ' + Math.floor(recT) + 's' : ''}`; if (curMode && curMode.id !== 'classic') $('hud').textContent = `${curMode.name}  ·  ${modeHudLine()}  ·  ${me.bananas} bananas`; }
   }
 }
 }
