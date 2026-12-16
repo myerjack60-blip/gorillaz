@@ -24,6 +24,13 @@ button,input{font:inherit}
 <style>
 #menu{position:fixed;inset:0;display:grid;place-items:center;padding:16px;background:linear-gradient(180deg,rgba(13,36,22,.35),rgba(13,36,22,.85));overflow:auto;z-index:5}
 #menu.hide{display:none}
+#notesBox{margin-top:16px;text-align:left;border-top:1px solid #ffffff22;padding-top:10px}
+#notesBox h2{display:flex;align-items:center;gap:8px;font:400 22px/1.1 'Lilita One',Nunito,sans-serif;color:var(--banana);margin:6px 0 8px}
+#notesNew{font:800 11px Nunito,sans-serif;background:#ff4fd8;color:#fff;border-radius:99px;padding:2px 8px}
+#notesList{max-height:260px;overflow:auto;padding-right:6px}
+.pn{margin:0 0 12px}.pn b{color:#ffd23f}.pn .d{opacity:.6;font-size:12px;margin-left:6px}
+.pn h4{margin:6px 0 2px;font:800 12px Nunito,sans-serif;letter-spacing:.05em;color:#9fe3a8}
+.pn ul{margin:0;padding-left:18px;font-size:13px;line-height:1.4}
 .card{width:min(460px,100%);background:rgba(16,44,26,.92);border:2px solid #2f6b3d;border-radius:20px;padding:22px 22px 18px;box-shadow:0 20px 60px rgba(0,0,0,.45)}
 h1{font:400 clamp(40px,9vw,52px)/1.05 'Lilita One',Nunito,sans-serif;margin:0;color:var(--banana);text-shadow:0 4px 0 #6b4a12}
 .tag{margin:6px 0 16px;color:#cfe3c4}
@@ -90,6 +97,7 @@ details ul{padding-left:18px;margin:6px 0}
       <p id="mpStatus" class="small2" style="margin-top:6px">Random room puts you in a public room with other players. Or host a private room and share its 5-letter code. In VR, use the MULTIPLAYER sign at spawn.</p>
       <button id="voiceBtn" type="button" aria-pressed="true">Voice chat: ON</button></div>
     <div id="albumBox" hidden><h2>Your photos &amp; videos (<span id="albumCount">0</span>)</h2><p class="small2" style="margin-top:2px">Save them to this device. On a Quest they go to the headset's Downloads folder.</p><div id="albumList"></div></div>
+    <div id="notesBox"><h2>Patch notes &amp; updates <span id="notesNew" hidden>NEW</span></h2><div id="notesList"></div></div>
   </div>
 </div>
 
@@ -127,6 +135,39 @@ const CONFIG = {
   bots: 7,
   launchMult: 1.3, maxLaunch: 7, maxUp: 5.2   // launch boost, top run speed, max upward speed (keeps hops low)
 };
+
+// ================= PATCH NOTES (shown at the bottom of the start screen) =================
+// Every time you update the game, add a new entry at the TOP of this list.
+const PATCH_NOTES = [
+  { v: '1.9', date: 'Dec 15, 2026', title: 'Pets, Golden Gorilla Hunt and Night Time',
+    added: ['Pets! A Parrot, Baby Gorilla, Frog, Firefly, Mini Ghost and Crab ride on your shoulder. Buy them in the shop, wear them from the new PETS tab in the wardrobe',
+            'Golden Gorilla Hunt: a golden statue is hidden in every area. Check the hunt board by spawn, and find them all for a secret Golden Gorilla pet',
+            'Day and night: every 12 minutes the sun goes down and the stars come out (everybody sees the same time)',
+            'Patch notes on the start screen (you are reading them!)'],
+    changed: ['Bot gorillas move like real VR players now: hands plant and push off the ground, reach out when they jump, and their heads look around'],
+    fixed: ['VR hands now close into a fist when you press the trigger or grip, and other players see it too',
+            'On screen: hold a mouse button (or F) to make a fist'] },
+  { v: '1.8', date: 'Dec 14, 2026', title: 'New Gorilla Look and Voices',
+    added: ['Every character talks now: voices for Cosmo, Boo, Breezy, Bog, Kai and Wally', 'Brand new gorilla model: skinnier, new face, fur and thumbs'],
+    changed: ['More realistic hands'] },
+  { v: '1.7', date: '', title: 'Sky Islands, Swamp, Canyon and the Backrooms',
+    added: ['Sky Islands, Misty Swamp and Waterfall Canyon', 'The Backrooms', 'Travel Stone by spawn for fast travel to places you have visited'] },
+  { v: '1.6', date: '', title: 'Wild Stage and Underground',
+    added: ['Wild Stage with dance emotes (keys 1-4) and a music video', 'Moon Base with low gravity, Haunted Hollow, Candy Kingdom and Lost Temple', 'Crystal Caves under Snow Peak', 'A cutscene the first time you visit each area'] },
+  { v: '1.5', date: '', title: 'Volcano, Pirates and Glow Grove',
+    added: ['Volcano Isle, Pirate Cove and Glow Grove', 'Geysers, bounce mushrooms, ziplines, swinging ropes and the Canopy Run', 'Floating bananas and Explorer goals'],
+    fixed: ['Frozen players no longer stay stuck in the air', 'Bots are smarter in tag and freeze tag', 'Geysers have a 5 second cooldown', 'Doorways you could get stuck in'] },
+  { v: '1.4', date: '', title: 'Multiplayer',
+    added: ['Play with friends: random rooms, private rooms and voice chat', 'Any fur color you want', 'A camera you can place in the world'] },
+  { v: '1.0', date: '', title: 'Wild Gorillas launches!', added: ['The jungle, the desert, the snow, the Wild Shop, infection, tag and freeze tag'] }
+];
+{
+  const esc = t => String(t).replace(/[&<>]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' })[c]);
+  const sec = (name, list) => list && list.length ? `<h4>${name}</h4><ul>${list.map(x => `<li>${esc(x)}</li>`).join('')}</ul>` : '';
+  const el = document.getElementById('notesList');
+  if (el) el.innerHTML = PATCH_NOTES.map(n => `<div class="pn"><b>v${esc(n.v)} · ${esc(n.title)}</b>${n.date ? `<span class="d">${esc(n.date)}</span>` : ''}${sec('NEW', n.added)}${sec('CHANGED', n.changed)}${sec('BUGS FIXED', n.fixed)}</div>`).join('');
+  try { if (localStorage.getItem('wildgorillas.notesSeen') !== PATCH_NOTES[0].v) { document.getElementById('notesNew').hidden = false; localStorage.setItem('wildgorillas.notesSeen', PATCH_NOTES[0].v); } } catch {}
+}
 const BADGES = {
   owner: { label: 'OWNER', color: '#e0262c' },
   mod: { label: 'MOD', color: '#2f7bff' },
@@ -144,7 +185,7 @@ const load = () => { try { return JSON.parse(localStorage.getItem('wildgorillas.
 const saved = load();
 const me = { name: saved.name || ('Gorilla' + Math.floor(100 + Math.random() * 900)), color: saved.color || FUR[0], badges: new Set(saved.badges || []) };
 if (CONFIG.earlyAccess) me.badges.add('early');
-const save = () => { try { localStorage.setItem('wildgorillas.v1', JSON.stringify({ name: me.name, color: me.color, badges: [...me.badges], codes: me.codes, bananas: me.bananas, owned: [...me.owned], hat: me.hat, wear: me.wear, bans: me.bans, branch: !!me.branch, tut: !!me.tut, voice: me.voice !== false, used: me.used, qs: me.qs, found: [...me.found], mode: game.mode, mic: !!me.mic, ach: me.ach, talked: me.talked, places: me.places, picked: me.picked, canopyBest: me.canopyBest, gold: me.gold, flies: me.flies, cuts: me.cuts })); } catch {} };
+const save = () => { try { localStorage.setItem('wildgorillas.v1', JSON.stringify({ name: me.name, color: me.color, badges: [...me.badges], codes: me.codes, bananas: me.bananas, owned: [...me.owned], hat: me.hat, wear: me.wear, bans: me.bans, branch: !!me.branch, tut: !!me.tut, voice: me.voice !== false, used: me.used, qs: me.qs, found: [...me.found], mode: game.mode, mic: !!me.mic, ach: me.ach, talked: me.talked, places: me.places, picked: me.picked, canopyBest: me.canopyBest, gold: me.gold, flies: me.flies, cuts: me.cuts, statues: me.statues })); } catch {} };
 const isOwner = () => me.badges.has('owner');
 const isMod = () => me.badges.has('mod') || isOwner();
 me.codes = saved.codes || [];
@@ -1042,7 +1083,70 @@ const COS = {
   C('gold_tee', 'GOLDEN SHIRT', 2500, 'shirt', () => { const base = shirt(0xffc83d)(); base.traverse(o => { if (o.isMesh) o.material = gold; }); return base; });
 }
 
-const SLOTS = ['hat', 'face', 'shirt'], SLOT_NAME = { hat: 'Hat', face: 'Glasses', shirt: 'Shirt' };
+
+// ---- pets: little buddies that ride on your shoulder ----
+const PET_TICKS = new Set();
+{
+  const S = (g, mat, x, y, z, sx, sy = sx, sz = sx) => { const m = new THREE.Mesh(new THREE.IcosahedronGeometry(1, 1), mat); m.position.set(x, y, z); m.scale.set(sx, sy, sz); g.add(m); return m; };
+  const eye = (g, x, y, z, r = .018) => { S(g, lam(0xffffff), x, y, z, r); S(g, lam(0x111111), x, y, z + r * .55, r * .55); };
+  const pet = (id, name, price, build, o = {}) => { COS[id] = { name, price, slot: 'pet', make() { const g = new THREE.Group(), inner = new THREE.Group(); g.add(inner); const tick = build(inner); if (tick) { g.userData.tick = tick; PET_TICKS.add(g); } return g; }, ...o }; };
+  pet('pet_parrot', 'PARROT PET', 600, g => {
+    const red = lam(0xd8262c), blue = lam(0x2f6fd8), yel = lam(0xffd23f), beak = lam(0x3a3a3a);
+    S(g, red, 0, .09, 0, .055, .075, .055); S(g, red, 0, .17, .02, .045);
+    eye(g, .026, .18, .045, .012); eye(g, -.026, .18, .045, .012);
+    const bk = S(g, beak, 0, .155, .068, .016, .022, .02); bk.rotation.x = .4;
+    const wings = [-1, 1].map(s => { const w = S(g, blue, s * .05, .09, -.01, .018, .06, .045); w.rotation.z = s * .2; return w; });
+    S(g, yel, 0, .07, .03, .03, .04, .02);
+    const tail = S(g, blue, 0, .01, -.05, .02, .06, .012); tail.rotation.x = .6;
+    return t => { g.position.y = Math.abs(Math.sin(t * 2.2)) * .01; g.rotation.y = Math.sin(t * .7) * .4; wings.forEach((w, i) => w.rotation.z = (i ? 1 : -1) * (.2 + Math.max(0, Math.sin(t * 9)) * (Math.sin(t * .5) > .6 ? .8 : 0))); };
+  });
+
+  pet('pet_baby', 'BABY GORILLA PET', 900, g => {
+    const fur = lam(0x4a3a2e), skin = lam(0x2b2420);
+    S(g, fur, 0, .07, 0, .06, .065, .055); const hd = new THREE.Group(); hd.position.set(0, .15, .01); g.add(hd);
+    S(hd, fur, 0, 0, 0, .05); S(hd, skin, 0, -.008, .035, .033, .03, .02); eye(hd, .016, .008, .05, .009); eye(hd, -.016, .008, .05, .009);
+    S(hd, skin, .045, .01, 0, .012); S(hd, skin, -.045, .01, 0, .012);
+    const arms = [-1, 1].map(s => { const a = S(g, fur, s * .06, .06, .02, .018, .05, .018); a.rotation.z = s * .5; return a; });
+    return t => { hd.rotation.y = Math.sin(t * .9) * .5; hd.rotation.z = Math.sin(t * 1.7) * .1; arms.forEach((a, i) => a.rotation.x = Math.sin(t * 3 + i * 3) * .4); };
+  });
+  pet('pet_frog', 'FROG PET', 500, g => {
+    const gr = lam(0x4fbf3a), lt = lam(0xc8f28a);
+    S(g, gr, 0, .045, 0, .065, .04, .06); S(g, lt, 0, .035, .025, .045, .025, .04);
+    for (const s of [-1, 1]) { S(g, gr, s * .03, .085, .03, .022); eye(g, s * .03, .092, .045, .012); S(g, gr, s * .06, .02, -.02, .025, .015, .035); }
+    const mouth = S(g, lam(0x2e7a22), 0, .05, .062, .03, .004, .004);
+    return t => { const hop = Math.max(0, Math.sin(t * 2.5)) ** 8; g.position.y = hop * .05; g.scale.y = 1 - hop * .1 + Math.max(0, Math.sin(t * 6)) * .03; };
+  });
+  pet('pet_firefly', 'FIREFLY PET', 700, g => {
+    const glow = new THREE.MeshBasicMaterial({ color: 0xfff27a }), body = lam(0x2a2a3a), wing = new THREE.MeshBasicMaterial({ color: 0xdff6ff, transparent: true, opacity: .55, side: THREE.DoubleSide });
+    S(g, glow, 0, .12, -.02, .04, .035, .05); S(g, body, 0, .13, .035, .028); eye(g, .012, .14, .058, .008); eye(g, -.012, .14, .058, .008);
+    const halo = S(g, new THREE.MeshBasicMaterial({ color: 0xfff27a, transparent: true, opacity: .18, depthWrite: false }), 0, .12, -.02, .09);
+    const ws = [-1, 1].map(s => { const w = new THREE.Mesh(new THREE.PlaneGeometry(.06, .03), wing); w.position.set(s * .03, .16, .01); g.add(w); return w; });
+    return t => { g.position.set(Math.sin(t * 1.3) * .04, .05 + Math.sin(t * 2.1) * .03, Math.cos(t * 1.1) * .03); ws.forEach((w, i) => w.rotation.x = Math.sin(t * 40 + i) * .8); halo.scale.setScalar(.08 + Math.sin(t * 3) * .015); };
+  });
+  pet('pet_ghost', 'MINI GHOST PET', 800, g => {
+    const wm = new THREE.MeshLambertMaterial({ color: 0xf2f6ff, transparent: true, opacity: .85, emissive: 0x334455 });
+    S(g, wm, 0, .14, 0, .055, .06, .05); const tail = new THREE.Mesh(new THREE.ConeGeometry(.055, .09, 8), wm); tail.rotation.x = Math.PI; tail.position.y = .07; g.add(tail);
+    S(g, lam(0x111111), .02, .15, .045, .01, .016, .006); S(g, lam(0x111111), -.02, .15, .045, .01, .016, .006); S(g, lam(0x111111), 0, .118, .048, .012, .008, .004);
+    return t => { g.position.y = .04 + Math.sin(t * 1.8) * .025; g.rotation.z = Math.sin(t * 1.2) * .12; };
+  });
+  pet('pet_crab', 'CRAB PET', 650, g => {
+    const r = lam(0xe0452c), d = lam(0xa82a1a);
+    S(g, r, 0, .04, 0, .06, .03, .045);
+    for (const s of [-1, 1]) { S(g, r, s * .02, .08, .03, .006, .02, .006); eye(g, s * .02, .1, .03, .01);
+      const claw = new THREE.Group(); claw.position.set(s * .07, .05, .03); g.add(claw); S(claw, r, 0, 0, 0, .025, .018, .02); S(claw, d, 0, .012, .015, .012, .008, .015);
+      for (let i = 0; i < 3; i++) { const l = S(g, d, s * .065, .02, -.02 + i * .02, .03, .006, .006); l.rotation.z = s * -.6; } }
+    const claws = g.children.filter(c => c.isGroup);
+    return t => { g.position.x = Math.sin(t * 1.4) * .02; claws.forEach((c, i) => c.rotation.x = Math.max(0, Math.sin(t * 5 + i * 2)) * -.6); };
+  });
+  pet('pet_gold', 'GOLDEN GORILLA PET', 0, g => {
+    S(g, gold, 0, .07, 0, .06, .065, .055); const hd = new THREE.Group(); hd.position.set(0, .15, .01); g.add(hd);
+    S(hd, gold, 0, 0, 0, .05); S(hd, lam(0xd9a520, { flatShading: false, emissive: 0x332200 }), 0, -.008, .035, .033, .03, .02); eye(hd, .016, .008, .05, .009); eye(hd, -.016, .008, .05, .009);
+    const sp = S(g, new THREE.MeshBasicMaterial({ color: 0xfff3a0, transparent: true, opacity: .25, depthWrite: false }), 0, .12, 0, .13);
+    return t => { hd.rotation.y = Math.sin(t * .8) * .5; sp.scale.setScalar(.12 + Math.sin(t * 3) * .02); };
+  }, { price: undefined, secret: 'statues' });
+}
+function tickPets(t) { for (const g of PET_TICKS) { if (!g.parent) { PET_TICKS.delete(g); continue; } g.userData.tick(t); } }
+const SLOTS = ['hat', 'face', 'shirt', 'pet'], SLOT_NAME = { hat: 'Hat', face: 'Glasses', shirt: 'Shirt', pet: 'Pet' };
 const slotOf = id => COS[id] ? (COS[id].slot || (COS[id].face ? 'face' : 'hat')) : 'hat';
 const SHOP_ITEMS = Object.keys(COS).filter(id => COS[id].price);
 const SHOP_HATS = SHOP_ITEMS;   // everything you can buy
@@ -1055,6 +1159,7 @@ function wearCos(g, id, slot) {   // put a cosmetic on a gorilla made by makeGor
   const m = c.make();
   const slim = !!g.crest;   // the slim Wild Gorillaz model needs smaller clothes
   if (slot === 'shirt') { g.body.add(m); if (slim) { m.scale.set(.66, .92, .66); m.position.set(0, .03, -.02); } }
+  else if (slot === 'pet') { g.body.add(m); m.position.set(slim ? .3 : .4, slim ? .94 : 1.0, slim ? -.04 : 0); m.rotation.x = -HUNCH; m.scale.setScalar(slim ? 1.5 : 1.7); }
   else { if (slot === 'face') { if (slim) { m.position.set(0, .03, .2); m.scale.setScalar(.72); } else m.position.set(0, .04, .27); } else { m.position.set(0, slim ? .19 : .22, 0); m.scale.setScalar(slim ? .82 : 1.15); } g.head.add(m); }
   g.slots[slot] = m; if (slot === 'hat') g.hat = m;
   (g.wearIds = g.wearIds || {})[slot] = id;
@@ -1065,6 +1170,7 @@ giveBotHat = b => {
   if (Math.random() < .45) wearCos(b.g, pick(SHOP_ITEMS.filter(i => slotOf(i) === 'hat')), 'hat');
   if (Math.random() < .25) wearCos(b.g, pick(SHOP_ITEMS.filter(i => slotOf(i) === 'face')), 'face');
   if (Math.random() < .35) wearCos(b.g, pick(SHOP_ITEMS.filter(i => slotOf(i) === 'shirt')), 'shirt');
+  if (Math.random() < .2) wearCos(b.g, pick(SHOP_ITEMS.filter(i => slotOf(i) === 'pet')), 'pet');
   if (b.badges.includes('creator')) setCreatorBadge(b.g, true);
   if (b.badges.includes('mod')) giveBotBranch(b.g);
 };
@@ -2027,7 +2133,7 @@ let SK = null;
   const shelfMat = lam(0x8a6a4a), shelfX = SHELF_X;
   const tagTex = (txt, price) => canvasTex(256, 48, g => { g.fillStyle = '#140c2a'; g.fillRect(0, 0, 256, 48); g.textBaseline = 'middle'; g.fillStyle = '#ffffff'; g.font = '800 19px Nunito, sans-serif'; g.textAlign = 'left'; g.fillText(txt, 8, 25, 172); g.fillStyle = '#ffd23f'; g.textAlign = 'right'; g.fillText(price, 248, 25); });
   const tagGeo = new THREE.PlaneGeometry(.95, .178);
-  const order3 = { hat: 0, face: 1, shirt: 2 }, items = [...SHOP_ITEMS].sort((a, b) => order3[slotOf(a)] - order3[slotOf(b)]);
+  const order3 = { hat: 0, face: 1, shirt: 2, pet: 3 }, items = [...SHOP_ITEMS].sort((a, b) => order3[slotOf(a)] - order3[slotOf(b)]);
   const per = Math.min(8, Math.ceil(items.length / (shelfX.length * 6))), slots = [];
   for (const sx of shelfX) {
     add(new THREE.BoxGeometry(1, 2.3, 10), shelfMat, sx, 1.15, 72); addBox(sx, 1.15, 72, .5, 1.15, 5, 'wood');
@@ -2041,6 +2147,7 @@ let SK = null;
     const m = c.make();
     if (slot === 'shirt') { m.scale.setScalar(.55); m.position.y = -.2 - .345 * .55; }
     else if (slot === 'face') { m.scale.setScalar(1.8); m.position.y = -.05; }
+    else if (slot === 'pet') { m.scale.setScalar(2.4); m.position.y = -.2; }
     else { m.scale.setScalar(1.05); m.position.y = -.17; }
     disp.add(m);
     const tg = new THREE.Mesh(tagGeo, new THREE.MeshBasicMaterial({ map: tagTex(c.name, c.price) })); tg.position.set(sx + side * .76, board - .1, z); tg.rotation.y = side * Math.PI / 2; cur.add(tg);
@@ -2247,6 +2354,31 @@ const VIS0 = { jungle: ['jungle'], desert: ['desert'], snow: ['snow'], shop: ['s
 const VIS = VIS0; for (const n of NEWZ) { ATM[n.id] = n.atm; ZNAME[n.id] = n.name; VIS[n.id] = [n.id]; VIS[n.tid] = [n.from, n.id]; }
 const atm = { fog: new THREE.Color(0x8fc7a8), n: 14, f: 46, sky: new THREE.Color(1, 1, 1), hemi: 1.25, sun: 1.5 }, cA2 = new THREE.Color(), cB2 = new THREE.Color();
 let lastZone = '';
+// ---- day & night: one shared clock for everybody (12 minutes: 8 day, dusk, 2.5 night, dawn) ----
+let nightK = 0, outdoorK = 1, wasNight = null;
+const INDOOR = new Set(['shop', 'backrooms', 'cave', 'moon', 'haunt']);
+const NIGHT_FOG = new THREE.Color(0x0c1630), NIGHT_SKY = new THREE.Color(0x24345e);
+function nightNow() { const p = (Date.now() / 1000) % 720; if (p < 480) return 0; if (p < 525) return (p - 480) / 45; if (p < 675) return 1; return 1 - (p - 675) / 45; }
+const nightStars = (() => {
+  const n = 700, pos = new Float32Array(n * 3);
+  for (let i = 0; i < n; i++) { const a = Math.random() * Math.PI * 2, y = .12 + Math.random() * .88, r = Math.sqrt(1 - y * y); pos.set([Math.cos(a) * r * 80, y * 80, Math.sin(a) * r * 80], i * 3); }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+  const p = new THREE.Points(g, new THREE.PointsMaterial({ color: 0xffffff, size: 2.2, sizeAttenuation: false, transparent: true, opacity: 0, fog: false, depthWrite: false }));
+  p.visible = false; p.renderOrder = -1; scene.add(p); return p;
+})();
+function applyNight(dt, zo) {
+  nightK = nightNow(); outdoorK += ((INDOOR.has(zo) ? 0 : 1) - outdoorK) * Math.min(1, dt * 2);
+  const d = nightK * outdoorK;
+  if (d > .001) {
+    scene.fog.color.lerp(NIGHT_FOG, .82 * d); scene.background.copy(scene.fog.color);
+    skyMat.color.multiplyScalar(1 - .72 * d).lerp(NIGHT_SKY, .35 * d);
+    hemi.intensity *= 1 - .52 * d; sun.intensity *= 1 - .75 * d;
+  }
+  nightStars.visible = d > .02; nightStars.material.opacity = Math.min(1, d * 1.2); camera.getWorldPosition(nightStars.position);
+  const night = nightK > .5;
+  if (wasNight !== null && night !== wasNight && mode !== 'menu') announce(night ? 'Night falls... the stars are out!' : 'Good morning, jungle!');
+  wasNight = night;
+}
 function updateZone(dt, x, z) {
   const zo = zoneOf(x, z);
   let A = ATM.jungle, B = ATM.jungle, k = 0;
@@ -2257,6 +2389,7 @@ function updateZone(dt, x, z) {
   atm.n += (mix(1) - atm.n) * r; atm.f += (mix(2) - atm.f) * r; atm.hemi += (mix(4) - atm.hemi) * r; atm.sun += (mix(5) - atm.sun) * r;
   scene.fog.color.copy(atm.fog); scene.fog.near = atm.n; scene.fog.far = atm.f; scene.background.copy(atm.fog);
   skyMat.color.copy(atm.sky); hemi.intensity = atm.hemi; sun.intensity = atm.sun;
+  applyNight(dt, zo);
   if (zo !== lastZone) {
     const on = new Set(VIS[zo]); for (const g in GR) if (g !== 'tunnels') GR[g].visible = on.has(g);
     if (mode !== 'menu' && lastZone && ATM[zo]) { announce(ZNAME[zo]); zoneVisited(zo); }
@@ -2950,10 +3083,10 @@ const wardTex = canvasTex(1024, 128, () => {});
 at(PW.g, new THREE.PlaneGeometry(1.7, .16), new THREE.MeshBasicMaterial({ map: wardTex }), 0, .3, .04);
 FUR.forEach((c, i) => addButton(PW, -.71 + i * .284, 1.0, .26, .1, { color: c, act: () => { me.color = c; save(); paintHands(); announce('Fur color changed!'); } }));   // fur colors in the stump too
 let wardTab = 'hat', wardPage = 0;
-const TABS = [['hat', 'HATS'], ['face', 'GLASSES'], ['shirt', 'SHIRTS'], ['branch', 'BRANCH']];
+const TABS = [['hat', 'HATS'], ['face', 'GLASSES'], ['shirt', 'SHIRTS'], ['pet', 'PETS'], ['branch', 'BRANCH']];
 const wardItems = () => wardTab === 'branch' ? ['branch'] : Object.keys(COS).filter(id => slotOf(id) === wardTab);
 const wardPages = () => Math.max(1, Math.ceil(wardItems().length / 11));
-TABS.forEach(([k, l], i) => addButton(PW, -.66 + i * .44, .87, .42, .11, { style: 'mode', font: 30, label: l, on: () => wardTab === k, act: () => { wardTab = k; wardPage = 0; } }));
+TABS.forEach(([k, l], i) => addButton(PW, -.68 + i * .34, .87, .32, .11, { style: 'mode', font: 28, label: l, on: () => wardTab === k, act: () => { wardTab = k; wardPage = 0; } }));
 for (let i = 0; i < 12; i++) {
   const slotId = () => i === 0 ? '' : wardItems()[wardPage * 11 + i - 1];   // first button is always NONE
   addButton(PW, -.71 + (i % 6) * .284, .73 - (i / 6 | 0) * .14, .27, .12, {
@@ -2961,7 +3094,7 @@ for (let i = 0; i < 12; i++) {
     label: () => { const id = slotId(); if (id === '') return wardTab === 'branch' ? 'PUT AWAY' : 'NONE'; if (!id) return ''; return id === 'branch' ? 'THE BRANCH' : COS[id].name; },
     on: () => { const id = slotId(); if (id === undefined) return false; if (wardTab === 'branch') return id === 'branch' ? !!me.branch : !me.branch; return (me.wear[wardTab] || '') === id; },
     lock: () => { const id = slotId(); if (!id) return ''; if (id === 'branch') return isMod() ? '' : 'MODS ONLY'; return me.owned.has(id) ? '' : COS[id].price ? `${COS[id].price} IN SHOP` : 'SECRET'; },
-    why: () => { const id = slotId(); if (id === 'branch') return 'Only moderators and the owner get the branch'; return COS[id].price ? `Buy the ${COS[id].name} in the shop` : `Find the secret button to get the ${COS[id].name}`; },
+    why: () => { const id = slotId(); if (id === 'branch') return 'Only moderators and the owner get the branch'; return COS[id].price ? `Buy the ${COS[id].name} in the shop` : COS[id].secret === 'statues' ? `Find all the golden gorilla statues to get the ${COS[id].name}` : `Find the secret button to get the ${COS[id].name}`; },
     act: () => { const id = slotId(); if (id === undefined) return; if (wardTab === 'branch') { if ((id === 'branch') !== !!me.branch) setBranch(id === 'branch'); return; } equip(id || null, false, wardTab); }
   });
 }
@@ -3225,12 +3358,14 @@ function makeHand(fm = handMat) {
   part(g, handSkin, 0, -.004, .01, .03, .015, .052);     // leathery palm
   for (const [x, z, r] of [[-.013, -.02, .009], [.013, -.02, .009], [0, .028, .013]]) part(g, knuckleMat, x, -.016, z, r, .003, r);   // palm pads
   // two fingers and a thumb on the inner side (this is a right hand; the left hand is mirrored)
-  const digit = (x, y, z, yawTurn, lens, curls, rs, knuckle) => {
+  const joints = [];
+  const digit = (x, y, z, yawTurn, lens, curls, rs, knuckle, extra) => {
     if (knuckle) part(g, knuckleMat, x, y + .006, z + .006, .0115, .009, .011);
     const finger = new THREE.Group(); finger.position.set(x, y, z); finger.rotation.y = yawTurn; g.add(finger);
+    if (rs === THUMB_R) joints.push({ seg: finger, base: yawTurn, extra: -.55, axis: 'y' });   // the thumb swings in across the palm
     let node = finger;
     curls.forEach((curl, k) => {
-      const seg = new THREE.Group(); seg.rotation.x = -curl; node.add(seg);
+      const seg = new THREE.Group(); seg.rotation.x = -curl; node.add(seg); joints.push({ seg, base: curl, extra: extra[k], axis: 'x' });
       const L = lens[k], r = rs[k];
       const m = new THREE.Mesh(segGeo[Math.min(k + (rs === THUMB_R ? 1 : 0), 2)], handSkin); m.rotation.x = -Math.PI / 2; m.position.z = -L / 2; m.scale.set(r / [.0098, .0086, .0074][Math.min(k + (rs === THUMB_R ? 1 : 0), 2)], L / ([.022, .016, .011][Math.min(k + (rs === THUMB_R ? 1 : 0), 2)] + r * 2), r / [.0098, .0086, .0074][Math.min(k + (rs === THUMB_R ? 1 : 0), 2)]); seg.add(m);
       if (k) part(seg, handSkin, 0, 0, 0, r * 1.04);
@@ -3238,12 +3373,20 @@ function makeHand(fm = handMat) {
       const next = new THREE.Group(); next.position.z = -L; seg.add(next); node = next;
     });
   };
-  digit(-.002, -.002, -.04, .04, [.037, .028, .02], [.2, .38, .32], [.0098, .0086, .0074], true);
-  digit(.02, -.002, -.038, -.08, [.033, .025, .018], [.2, .38, .32], [.0094, .0082, .0071], true);
-  digit(-.028, -.008, -.008, .5, [.028, .021], [.45, .45], THUMB_R, false);    // the thumb
+  digit(-.002, -.002, -.04, .04, [.037, .028, .02], [.2, .38, .32], [.0098, .0086, .0074], true, [1.15, 1.35, 1.0]);
+  digit(.02, -.002, -.038, -.08, [.033, .025, .018], [.2, .38, .32], [.0094, .0082, .0071], true, [1.15, 1.35, 1.0]);
+  digit(-.028, -.008, -.008, .5, [.028, .021], [.45, .45], THUMB_R, false, [.55, .75]);    // the thumb
   part(g, fm, -.026, .002, .005, .016, .014, .022);                         // thumb muscle pad
+  g.userData.joints = joints; g.userData.curl = 0;
   return g;
 }
+// close the fingers into a fist (c = 0 open .. 1 closed)
+function curlHand(g, c) {
+  const J = g.userData.joints; if (!J || Math.abs(c - g.userData.curl) < .002) return;
+  g.userData.curl = c;
+  for (const j of J) { if (j.axis === 'y') j.seg.rotation.y = j.base + j.extra * c; else j.seg.rotation.x = -(j.base + j.extra * c); }
+}
+const handSqueeze = h => { const b = h.src?.gamepad?.buttons; if (!b) return 0; return Math.max(b[0]?.value || (b[0]?.pressed ? 1 : 0), b[1]?.value || (b[1]?.pressed ? 1 : 0)); };
 function paintHands() { handMat.color.set(player.infected ? LAVA : player.iced ? ICE : me.color); handMat.emissive.set(player.infected ? 0x3a1000 : player.iced ? 0x10304a : 0); }
 // desktop hands (on camera)
 const dHands = [-1, 1].map(s => { const h = makeHand(); h.scale.set(1.6 * s, 1.6, 1.6); h.position.set(s * .26, -.3, -.5); h.visible = false; h.traverse(c => c.layers.set(4)); camera.add(h); return h; });
@@ -3398,6 +3541,7 @@ function updateBranch(dt) {
   banCd -= dt;
   if (me.branch && !isMod()) me.branch = false;
   branchDesk.visible = me.branch && mode === 'desktop';
+  for (let i = 0; i < 2; i++) { const want = (mouseFist[i] || (keys.KeyF && !camOn) || (i === 1 && me.branch)) ? 1 : 0; dCurl[i] += (want - dCurl[i]) * Math.min(1, dt * 18); curlHand(dHands[i], dCurl[i]); }
   if (swingT > 0) { swingT -= dt; dHands[1].rotation.x = -Math.sin(Math.max(0, swingT) / .3 * Math.PI) * 1.2; } else dHands[1].rotation.x = 0;
   const rh = hands.find(h => h.active && h.src && h.src.handedness === 'right');
   branchVR.visible = !!(me.branch && mode === 'vr' && rh);
@@ -3534,6 +3678,7 @@ function updateVR(dt) {
     if (!h.active) continue;
     if (h.anch) h.world.copy(h.anchor); else toWorld(h.grip.position, h.world);
     h.mesh.position.copy(h.world); h.mesh.quaternion.copy(rig.quaternion).multiply(h.grip.quaternion);
+    h.curl = (h.curl || 0) + (handSqueeze(h) - (h.curl || 0)) * Math.min(1, dt * 22); curlHand(h.mesh, h.curl);
     pressAt(h.world);
   }
   if (rig.position.y < groundY(rig.position.x, rig.position.z) - 6) { rig.position.set(0, .2, -13.5); vel.set(0, 0, 0); }
@@ -3607,8 +3752,11 @@ addEventListener('keydown', e => {
 });
 addEventListener('keyup', e => { keys[e.code] = false; });
 const cv = renderer.domElement;
+const mouseFist = [false, false], dCurl = [0, 0];   // [left hand, right hand]
+addEventListener('mouseup', e => { if (e.button === 0) mouseFist[1] = false; if (e.button === 2) mouseFist[0] = false; });
 cv.addEventListener('mousedown', e => {
   if (mode !== 'desktop') return;
+  if (e.button === 0) mouseFist[1] = true; if (e.button === 2) mouseFist[0] = true;
   dragging = true;
   if (!locked) { try { const r = cv.requestPointerLock(); r?.catch?.(() => {}); } catch {} }
   if (e.button === 2) { swingBranch(); return; }
@@ -4264,7 +4412,8 @@ function myPose() {   // where my head, hands and body are right now
     const pf = playerFeet(); bodyW.set(pf.x, pf.y, pf.z);
     dHands[0].getWorldPosition(hW[0]); dHands[1].getWorldPosition(hW[1]);
   }
-  return { h: v3a(headN), b: v3a(bodyW), l: v3a(hW[0]), r: v3a(hW[1]), y: +yw.toFixed(3) };
+  const cu = mode === 'vr' ? ['left', 'right'].map(sd => +((hands.find(h => h.active && h.src?.handedness === sd)?.curl) || 0).toFixed(2)) : [+(dCurl[0]).toFixed(2), +(dCurl[1]).toFixed(2)];
+  return { h: v3a(headN), b: v3a(bodyW), l: v3a(hW[0]), r: v3a(hW[1]), y: +yw.toFixed(3), c: cu };
 }
 // ---- remote players: a gorilla with free hands, driven by network poses ----
 function makeRemote(id, look) {
@@ -4302,7 +4451,7 @@ function poseRemotes(dt) {
     const z = zoneOf(r.pos.x, r.pos.z), vis = !GR[z] || GR[z].visible; g.group.visible = vis;
     g.group.updateMatrixWorld();
     for (let i = 0; i < 2; i++) {
-      const hm = r.hm[i]; hm.visible = vis; hm.position.copy(r.hands[i]); hm.rotation.set(0, r.yaw, 0);
+      const hm = r.hm[i]; hm.visible = vis; hm.position.copy(r.hands[i]); hm.rotation.set(0, r.yaw, 0); curlHand(hm, p.c ? p.c[i] : 0);
       g.body.localToWorld(shS.set(i ? .42 : -.42, .88, .04)); r.seg[i].visible = vis; placeSeg(r.seg[i], shS, r.hands[i], .05);
     }
     if (r.pan) setAP(r.pan, 'position', r.head.x, r.head.y, r.head.z);
@@ -4345,11 +4494,11 @@ function hostData(c, m) {
 }
 const num = (v, d = 0) => Number.isFinite(+v) ? Math.max(-500, Math.min(500, +v)) : d;
 const v3c = a => Array.isArray(a) ? [num(a[0]), num(a[1]), num(a[2])] : [0, -50, 0];
-const cleanPose = p => ({ h: v3c(p.h), b: v3c(p.b), l: v3c(p.l), r: v3c(p.r), y: num(p.y) });
+const cleanPose = p => ({ h: v3c(p.h), b: v3c(p.b), l: v3c(p.l), r: v3c(p.r), y: num(p.y), c: Array.isArray(p.c) ? [0, 1].map(i => Math.max(0, Math.min(1, +p.c[i] || 0))) : [0, 0] });
 function cleanLook(l) {
   l = l || {}; const w = l.wear || {}, ok = id => (typeof id === 'string' && COS[id]) ? id : null;
   return { name: String(l.name || 'Gorilla').replace(/[^\w \-]/g, '').slice(0, 14) || 'Gorilla', color: /^#[0-9a-f]{6}$/i.test(l.color) ? l.color : '#3b2a20',
-    wear: { hat: ok(w.hat), face: ok(w.face), shirt: ok(w.shirt) }, badges: (Array.isArray(l.badges) ? l.badges : []).filter(b => ['creator', 'early', 'owner', 'mod'].includes(b)) };
+    wear: { hat: ok(w.hat), face: ok(w.face), shirt: ok(w.shirt), pet: ok(w.pet) }, badges: (Array.isArray(l.badges) ? l.badges : []).filter(b => ['creator', 'early', 'owner', 'mod'].includes(b)) };
 }
 function hostSnapshot() {
   const bl = bots.map(b => [b.name, +b.pos.x.toFixed(2), +b.pos.y.toFixed(2), +b.pos.z.toFixed(2), +b.yaw.toFixed(2), (b.infected ? 1 : 0) | (b.iced ? 2 : 0) | (b.air > .12 ? 4 : 0), b.color, b.silver ? 1 : 0, b.g.wearIds || {}, b.badges]);
@@ -4689,7 +4838,7 @@ const ACH = [
   ['talk', `Talk to all ${NPCS.length + 1} characters`, 150], ['tag', 'Tag a gorilla', 40],
   ['gold', 'Find 5 golden bananas', 150], ['bell', 'Ring the lighthouse bell', 40], ['firefly', 'Catch 15 fireflies', 60], ['dig', 'Dig up buried treasure', 40]
 ];
-me.ach = saved.ach || {}; me.talked = saved.talked || []; me.places = saved.places || []; me.picked = saved.picked || 0; me.canopyBest = saved.canopyBest || 0;
+me.statues = saved.statues || []; me.ach = saved.ach || {}; me.talked = saved.talked || []; me.places = saved.places || []; me.picked = saved.picked || 0; me.canopyBest = saved.canopyBest || 0;
 function achieve(id) {
   if (me.ach[id] || mode === 'menu') return;
   const a = ACH.find(q => q[0] === id); if (!a) return;
@@ -5151,7 +5300,73 @@ function updateExtras(dt, t) { if (!cine.on && mode !== 'menu') checkCutscene(la
 
 for (const b of TREEB.values()) { b.w.build(b.g); b.l.build(b.g); }
 
-buildTravelStone();
+
+// ================= GOLDEN GORILLA HUNT: one golden statue hidden in every area =================
+const STATUES = [];
+let huntTex = null;
+function buildStatues() {
+  let seed = 9137; const rnd = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
+  const areas = ALLZ.filter(z => z !== 'shop');
+  const rOf = zo => zo === 'jungle' ? 26 : zo === 'cave' ? CAVE.r - 2 : (NEWZ.find(n => n.id === zo)?.r || ZR) - 3;
+  const ped = lam(0x8d8a80), ring = new THREE.MeshBasicMaterial({ color: 0xffe36b, transparent: true, opacity: .5, side: THREE.DoubleSide, depthWrite: false });
+  for (const zo of areas) {
+    const [cx, cz] = ZC[zo], R0 = rOf(zo), nz = NEWZ.find(n => n.id === zo);
+    const top = zo === 'cave' ? CAVE.ceil - .4 : nz?.ceil != null ? nz.ceil - .3 : 26;
+    let spot = null;
+    for (let i = 0; i < 900 && !spot; i++) {
+      const a = rnd() * Math.PI * 2, r = R0 * (.35 + rnd() * .6), x = cx + Math.cos(a) * r, z = cz + Math.sin(a) * r;
+      if (zoneOf(x, z) !== zo) continue;
+      let y = null; for (let yy = top; yy > top - 40; yy -= .05) if (sdf(x, yy, z) < .02) { y = yy; break; }
+      if (y == null || (zo !== 'sky' && y > groundY(x, z) + 2.5) || sdf(x, y + .9, z) < .45 || sdf(x + .3, y + .05, z) > .3 || sdf(x - .3, y + .05, z) > .3) continue;
+      spot = [x, y, z];
+    }
+    if (!spot) continue;
+    const g = new THREE.Group(); g.position.set(spot[0], spot[1], spot[2]); GR[zo].add(g);
+    at(g, new THREE.CylinderGeometry(.22, .27, .22, 8), ped, 0, .11, 0);
+    const st = makeGorilla('#ffc83d'); st.group.traverse(o => { if (o.isMesh) o.material = gold; }); st.group.scale.setScalar(.5); st.group.position.y = .22; g.add(st.group);
+    const rg = new THREE.Mesh(new THREE.RingGeometry(.42, .5, 24), ring); rg.rotation.x = -Math.PI / 2; rg.position.y = .03; g.add(rg);
+    STATUES.push({ zo, g, rg, st, got: (me.statues || []).includes(zo) });
+    if ((me.statues || []).includes(zo)) g.visible = false;
+  }
+  // the hunt board by spawn shows how many you have found and where
+  const PH = makePanel(5.5, -23.5, -.25, GR.jungle);
+  for (const s of [-1, 1]) at(PH.g, new THREE.CylinderGeometry(.06, .07, 1.2, 6), M.bark, s * .9, .6, -.04);
+  at(PH.g, new THREE.BoxGeometry(2.1, 2.05, .08), lam(0x4a3a12), 0, 2.05, -.02);
+  huntTex = canvasTex(512, 500, () => {});
+  const pl = new THREE.Mesh(new THREE.PlaneGeometry(1.95, 1.9), new THREE.MeshBasicMaterial({ map: huntTex })); pl.position.set(0, 2.05, .03); PH.g.add(pl);
+  drawHunt();
+}
+function drawHunt() {
+  if (!huntTex) return; const { g } = huntTex.userData, got = me.statues || [];
+  g.fillStyle = '#2a2008'; g.fillRect(0, 0, 512, 500); g.textAlign = 'center'; g.textBaseline = 'middle';
+  g.fillStyle = '#ffd23f'; g.font = "40px 'Lilita One', sans-serif"; g.fillText('GOLDEN GORILLA HUNT', 256, 34);
+  g.fillStyle = '#fff3c4'; g.font = "26px Nunito, sans-serif"; g.fillText(`Found ${got.length} of ${STATUES.length}  ·  one hides in every area`, 256, 72, 490);
+  g.textAlign = 'left'; g.font = "bold 24px Nunito, sans-serif";
+  STATUES.forEach((q, i) => { const col = i % 2, row = i >> 1, x = 26 + col * 246, y = 112 + row * 46, have = got.includes(q.zo);
+    g.fillStyle = have ? '#ffd23f' : '#5a4a20'; g.beginPath(); g.arc(x + 12, y, 11, 0, 7); g.fill();
+    if (have) { g.strokeStyle = '#2a2008'; g.lineWidth = 4; g.beginPath(); g.moveTo(x + 6, y); g.lineTo(x + 11, y + 6); g.lineTo(x + 19, y - 6); g.stroke(); }
+    g.fillStyle = have ? '#fff3c4' : '#b9a76a'; g.fillText(ZNAME[q.zo] || q.zo, x + 32, y + 1, 200); });
+  g.textAlign = 'center'; g.fillStyle = '#ffd23f'; g.font = "22px Nunito, sans-serif";
+  g.fillText(got.length >= STATUES.length ? 'ALL FOUND! Your Golden Gorilla pet is in the wardrobe.' : 'Find them all for a secret GOLDEN GORILLA PET!', 256, 478, 500);
+  huntTex.needsUpdate = true;
+}
+function updateStatues(dt, t) {
+  const pf = mode === 'vr' ? headW : mode === 'desktop' ? P : null;
+  for (const q of STATUES) {
+    if (q.got || !q.g.parent?.visible) continue;
+    q.rg.rotation.z += dt; q.rg.material.opacity = .35 + Math.sin(t * 3) * .15; q.st.group.rotation.y += dt * .6;
+    if (!pf) continue;
+    const c = q.g.position, near = Math.hypot(pf.x - c.x, (pf.y - .6) - (c.y + .4), pf.z - c.z) < 1.2 || (mode === 'vr' && hands.some(h => h.active && h.world.distanceTo(tmpC.set(c.x, c.y + .45, c.z)) < .4));
+    if (!near) continue;
+    q.got = true; q.g.visible = false; me.statues = [...(me.statues || []), q.zo]; me.bananas += 100; save();
+    try { kaching(); sparkle(); } catch {}
+    const n = me.statues.length;
+    announce(`GOLDEN GORILLA FOUND! ${n}/${STATUES.length}  +100 BANANAS`, 4);
+    if (n >= STATUES.length && !me.owned.has('pet_gold')) { me.owned.add('pet_gold'); me.bananas += 1000; save(); setTimeout(() => { announce('YOU FOUND THEM ALL! The GOLDEN GORILLA PET is yours (+1000 bananas)', 6); equip('pet_gold', true, 'pet'); }, 4200); }
+    drawHunt(); syncMenu();
+  }
+}
+buildTravelStone(); buildStatues();
 const clock = new THREE.Clock(); let boardT = 0;
 renderer.setAnimationLoop(() => {
   const dt = Math.min(clock.getDelta(), .05), t = clock.elapsedTime;
@@ -5169,7 +5384,7 @@ function stepFrame(dt, t) {
   if (GR.desert.visible) for (const m of tumbles) { m.position.x += m.userData.v * dt; m.rotation.z -= m.userData.v * dt / .45; if (m.position.x > 70) m.position.x = 50; }
   if (GR.snow.visible) { const a = snowGeo.attributes.position.array; for (let i = 0; i < a.length; i += 3) { a[i + 1] -= 1.3 * dt; a[i] += Math.sin(t + i) * .3 * dt; if (a[i + 1] < 0) a[i + 1] = 14; } snowGeo.attributes.position.needsUpdate = true; }
   if (GR.shop.visible) { const pz = playerFeet(); for (const h of hats) if (Math.abs(h.position.z - pz.z) < 2.5 && Math.abs(h.position.x - pz.x) < 2) h.rotation.y += dt * .8; }
-  updateShopkeeper(dt, t); updateRopes(dt, t); updateStage(dt, t); updateNPCs(dt, t); updateExtras(dt, t); updateBranch(dt); updateTut(dt); updateSecrets(dt, t); updateQuests(dt); updateAmb(dt);
+  updateShopkeeper(dt, t); updateRopes(dt, t); updateStage(dt, t); updateNPCs(dt, t); updateExtras(dt, t); updateStatues(dt, t); tickPets(t); updateBranch(dt); updateTut(dt); updateSecrets(dt, t); updateQuests(dt); updateAmb(dt);
   if (GR.city.visible) for (const c of cars) { c.position.x += c.userData.v * dt; if (c.position.x > 210) c.position.x = -210; if (c.position.x < -210) c.position.x = 210; }
   pressCd -= dt;
   for (const b of buttons) if (b.t > 0) { b.t -= dt; b.mesh.position.z = b.t > 0 ? .065 : .09; }
