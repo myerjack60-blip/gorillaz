@@ -24,6 +24,21 @@ button,input{font:inherit}
 <style>
 #menu{position:fixed;inset:0;display:grid;place-items:center;padding:16px;background:linear-gradient(180deg,rgba(13,36,22,.35),rgba(13,36,22,.85));overflow:auto;z-index:5}
 #menu.hide{display:none}
+#loader{position:fixed;inset:0;z-index:30;display:flex;flex-direction:column;align-items:center;justify-content:space-between;padding:6vh 16px 2vh;background:radial-gradient(ellipse at 50% 30%,#2f7d32 0%,#123a1c 55%,#061409 100%);color:#fff;font-family:Nunito,sans-serif;overflow:auto;cursor:pointer}
+#loader.gone{opacity:0;pointer-events:none;transition:opacity .6s}
+.ldTop{display:flex;flex-direction:column;align-items:center;gap:14px;margin-top:4vh}
+.ldLogo{font:400 clamp(54px,11vw,120px)/.9 'Lilita One',Nunito,sans-serif;text-align:center;color:#ffd23f;text-shadow:0 6px 0 #3a2600,0 0 40px rgba(255,210,63,.4);letter-spacing:.02em;animation:ldBob 2.4s ease-in-out infinite}
+@keyframes ldBob{50%{transform:translateY(-8px) rotate(-1deg)}}
+.ldBar{width:min(420px,80vw);height:14px;border-radius:99px;background:rgba(0,0,0,.35);overflow:hidden;border:2px solid #ffd23f55}
+#ldFill{display:block;height:100%;width:30%;border-radius:99px;background:linear-gradient(90deg,#7dff6a,#ffd23f);animation:ldSlide 1.2s ease-in-out infinite}
+#ldFill.done{width:100%;animation:none}
+@keyframes ldSlide{0%{transform:translateX(-100%)}100%{transform:translateX(340%)}}
+#ldTip{font-weight:800;font-size:17px;color:#cfe8d8;min-height:22px;text-align:center}
+#ldVR{border:0;border-radius:18px;padding:18px 46px;font:400 34px 'Lilita One',Nunito,sans-serif;background:#ffd23f;color:#3a2600;cursor:pointer;box-shadow:0 6px 0 #a87d00;animation:ldPulse 1.4s ease-in-out infinite}
+@keyframes ldPulse{50%{transform:scale(1.06)}}
+#ldDesk{border:0;background:none;color:#cfe8d8;text-decoration:underline;font-weight:800;font-size:15px;cursor:pointer}
+#ldNotes{width:min(560px,96vw);max-height:30vh;overflow:auto;background:rgba(0,0,0,.35);border-radius:16px;padding:10px 16px;margin-top:3vh;text-align:left}
+#ldNotes h2{font:400 20px 'Lilita One',Nunito,sans-serif;color:#ffd23f;margin:0 0 6px}
 #modebar{position:fixed;left:12px;top:62px;z-index:4;max-width:330px;padding:10px 14px;border-radius:14px;background:rgba(10,24,16,.78);color:#e8f2dd;font:600 13px/1.35 Nunito,sans-serif;pointer-events:auto}
 #mbName{font:400 22px/1.1 'Lilita One',Nunito,sans-serif;color:#ffd23f}#mbDesc{opacity:.8;margin:3px 0 6px}#mbLine{font-weight:800;color:#fff}
 #mbHub{margin-top:8px;border:0;border-radius:10px;padding:7px 12px;min-height:36px;background:#ffd23f;color:#3a2600;font-weight:800;cursor:pointer}
@@ -85,19 +100,28 @@ details ul{padding-left:18px;margin:6px 0}
 #tutStep{font-size:12px;font-weight:800;color:#9fd68a}#tutTitle{font:400 21px/1.1 'Lilita One',Nunito,sans-serif;color:#ffd23f;margin:2px 0 4px}#tutText{font-size:14px;font-weight:700;line-height:1.35}
 #tutSkip{margin-top:8px;border:0;border-radius:10px;min-height:36px;padding:4px 12px;font-weight:800;background:#2f6b3d;color:#fff;cursor:pointer}
 </style>
-<div id="menu">
+<div id="loader">
+  <div class="ldTop"><div class="ldLogo">WILD<br>GORILLAS</div>
+    <div class="ldBar"><i id="ldFill"></i></div>
+    <div id="ldTip">Growing the jungle...</div>
+    <button id="ldVR" type="button" hidden>ENTER VR</button>
+    <button id="ldDesk" type="button" hidden>or play on screen</button></div>
+  <div id="ldNotes"><h2>What's new</h2><div id="ldNotesList"></div></div>
+</div>
+<div id="menu" class="hide">
   <div class="card">
-    <h1>Wild Gorillas</h1>
-    <p class="tag">Push off the jungle floor, slap to launch, and don't get tagged.</p>
+    <h1>Paused</h1>
+    <p class="tag">Take a breather, gorilla.</p>
     <div class="go">
-      <button id="vrBtn" type="button" disabled>Play in VR</button>
-      <button id="deskBtn" type="button">Play on screen</button>
+      <button id="vrBtn" type="button" disabled>Enter VR</button>
+      <button id="deskBtn" type="button">Resume</button>
     </div>
     <p id="vrNote">Checking for a VR headset…</p>
     <p class="small2">Your name, fur color and codes are on the computer at spawn. Hats, game modes and mod tools are inside the Big Tree. On screen: WASD, mouse, Space (hold it at a rope to climb), E or click to press buttons, C for the camera (G leaves it in the air). Paint your gorilla any color at the color wall by spawn.</p>
     <button id="micBtn" type="button" aria-pressed="false">Mic in videos: OFF</button>
     <label class="furRow">Fur color <input type="color" id="furPick" value="#3b2a20"></label>
-    <div id="mpBox"><h2>Play with friends</h2>
+    <p class="small2"><b>Play with friends:</b> use the computer inside the GORILLA HQ stump in the Wild Hub (Random room, make a room, or type any room code). In the classic jungle there is also a MULTIPLAYER sign at spawn.</p>
+    <div id="mpBox" style="display:none"><h2>Play with friends</h2>
       <div class="mprow"><button id="randBtn" type="button">Random room</button><button id="hostBtn" type="button">Host a room</button><input id="joinCode" maxlength="10" placeholder="Room code" autocomplete="off" aria-label="Room code"><button id="joinBtn" type="button">Join</button><button id="leaveBtn" type="button" hidden>Leave room</button></div>
       <p id="mpStatus" class="small2" style="margin-top:6px">Random room puts you in a public room with other players. Or host a private room and share its 5-letter code. In VR, use the MULTIPLAYER sign at spawn.</p>
       <button id="voiceBtn" type="button" aria-pressed="true">Voice chat: ON</button></div>
@@ -146,6 +170,13 @@ const CONFIG = {
 // ================= PATCH NOTES (shown at the bottom of the start screen) =================
 // Every time you update the game, add a new entry at the TOP of this list.
 const PATCH_NOTES = [
+  { v: '3.2', date: 'Dec 15, 2026', title: 'Straight Into the Game + Gorilla HQ',
+    added: ['A loading screen with the latest updates at the bottom',
+            'No more start menu: with no headset the game starts on screen by itself. With a headset, one tap (or the browser\'s Enter VR prompt) takes you in, and the installed Quest app goes straight into VR',
+            'GORILLA HQ: a hollow stump in the Wild Hub with a desk, a chair and a computer. Use it for RANDOM rooms, NEW ROOM, LEAVE, voice and mic',
+            'Make your own room codes: type any code (2 to 10 letters and numbers) and press JOIN. If nobody is in that room yet, you make it, so friends can join with the same code',
+            'The HQ computer also takes badge and banana codes (switch it to BADGE CODE). On screen you can type on your real keyboard while you stand at it'],
+    changed: ['The menu is now a pause menu (Pause button or Esc), with Resume, Enter VR, photos and patch notes'] },
   { v: '3.1', date: 'Dec 15, 2026', title: 'Better VR Movement and Fingers',
     changed: ['VR movement reworked to feel more like the classic arm-swing games: your jump comes from how you were actually moving (smoothed over the last few frames), not the biggest spike',
               'Finger poses: TRIGGER bends your pointer finger, GRIP bends your other finger, and resting your thumb on the thumbstick or A/B/X/Y buttons bends your thumb. Grip + thumb down + no trigger = pointing. Other players see your fingers too'],
@@ -197,7 +228,8 @@ const PATCH_NOTES = [
   const esc = t => String(t).replace(/[&<>]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' })[c]);
   const sec = (name, list) => list && list.length ? `<h4>${name}</h4><ul>${list.map(x => `<li>${esc(x)}</li>`).join('')}</ul>` : '';
   const el = document.getElementById('notesList');
-  if (el) el.innerHTML = PATCH_NOTES.map(n => `<div class="pn"><b>v${esc(n.v)} · ${esc(n.title)}</b>${n.date ? `<span class="d">${esc(n.date)}</span>` : ''}${sec('NEW', n.added)}${sec('CHANGED', n.changed)}${sec('BUGS FIXED', n.fixed)}</div>`).join('');
+  const html = PATCH_NOTES.map(n => `<div class="pn"><b>v${esc(n.v)} · ${esc(n.title)}</b>${n.date ? `<span class="d">${esc(n.date)}</span>` : ''}${sec('NEW', n.added)}${sec('CHANGED', n.changed)}${sec('BUGS FIXED', n.fixed)}</div>`).join('');
+  if (el) el.innerHTML = html; const ln = document.getElementById('ldNotesList'); if (ln) ln.innerHTML = html;
   try { if (localStorage.getItem('wildgorillas.notesSeen') !== PATCH_NOTES[0].v) { document.getElementById('notesNew').hidden = false; localStorage.setItem('wildgorillas.notesSeen', PATCH_NOTES[0].v); } } catch {}
 }
 const BADGES = {
@@ -726,7 +758,7 @@ function submitComp() {
 }
 function redeemCode(code) {
   code = code.trim().toUpperCase(); if (!code) return 'Type a code first.';
-  if (/^ROOM-?[A-Z0-9]{5}$/.test(code)) { joinRoom(code); return `Joining room ${code.replace(/^ROOM-?/, '')}...`; }
+  if (/^ROOM-?[A-Z0-9]{2,10}$/.test(code)) { joinRoom(code, true); return `Joining room ${code.replace(/^ROOM-?/, '')}...`; }
   const ban = banAmount(code);
   if (ban) { if (me.used.includes(code)) return 'That banana code was already used.'; me.used.push(code); addBananas(ban); return `+${ban} BANANAS!`; }
   let badge = CONFIG.codes[code];
@@ -3771,6 +3803,7 @@ const keys = {}; let jumpQ = false, locked = false, dragging = false, swing = 0;
 const touch = { mx: 0, mz: 0 };
 addEventListener('keydown', e => {
   if (mode !== 'desktop' || e.target.tagName === 'INPUT') return;
+  if (hqTyping()) return;   // typing on the Gorilla HQ computer
   if (cine.on) { if (['Enter', 'Escape', 'Space', 'KeyK', 'KeyE'].includes(e.code)) { skipCutscene(); e.preventDefault(); } return; }
   if (comp.focus) {   // typing on the spawn computer
     if (Math.hypot(P.x, P.z - BZ) > 5) comp.focus = false;
@@ -4562,9 +4595,10 @@ function kickRemote(r, why) {
   if (c) { c.send({ t: 'kick', why }); setTimeout(() => c.close(), 300); }
 }
 // ---- joining ----
-async function joinRoom(code) {
+async function joinRoom(code, orHost) {
   code = String(code || '').trim().toUpperCase().replace(/^ROOM-/, '');
-  if (!/^[A-Z0-9]{5}$/.test(code)) { netStatus('Room codes are 5 letters and numbers, like K7QPZ.'); return false; }
+  if (!/^[A-Z0-9]{2,10}$/.test(code)) { netStatus('Room codes are 2 to 10 letters and numbers, like JUNGLE7.'); return false; }
+  const hostIt = async () => { leaveRoom(true); netStatus(`Nobody is in ${code} yet, so you are making it...`); const r = await tryHost(code, false); if (r !== true) netStatus(r === false ? `Room ${code} is busy. Try again in a moment.` : 'Could not make the room. Check your internet.'); };
   if (net.role) leaveRoom(true);
   netStatus(`Joining room ${code}...`); await Promise.race([startVoice(), new Promise(r => setTimeout(r, 3000))]);
   try {
@@ -4572,13 +4606,13 @@ async function joinRoom(code) {
     peer.on('open', id => {
       net.myId = id;
       const c = peer.connect(NET_PREFIX + code, { reliable: true, serialization: 'json' }); net.host = c;
-      const fail = setTimeout(() => { if (net.role !== 'client') { netStatus(`Could not find room ${code}. Check the code, and that the host is still in the game.`); leaveRoom(true); } }, 12000);
+      const fail = setTimeout(() => { if (net.role !== 'client') { if (orHost) hostIt(); else { netStatus(`Could not find room ${code}. Check the code, and that the host is still in the game.`); leaveRoom(true); } } }, orHost ? 7000 : 12000);
       c.on('open', () => { clearTimeout(fail); net.role = 'client'; c.send({ t: 'hello', look: myLook() }); });
       c.on('data', m => clientData(m));
       c.on('close', () => { if (net.role === 'client') { announce('The host closed the room. Back to solo play.'); leaveRoom(true); netStatus('The room closed. You are playing solo again.'); } });
     });
     peer.on('call', call => answerCall(call));
-    peer.on('error', e => { if (e.type === 'peer-unavailable') { netStatus(`Could not find room ${code}. Check the code, and that the host is still in the game.`); leaveRoom(true); } else netError(e); });
+    peer.on('error', e => { if (e.type === 'peer-unavailable') { if (orHost) { if (net.role !== 'client') hostIt(); } else { netStatus(`Could not find room ${code}. Check the code, and that the host is still in the game.`); leaveRoom(true); } } else netError(e); });
   } catch (e) { netError(e); }
   return true;
 }
@@ -4649,7 +4683,7 @@ function tryHost(code, isPublic) {
       const Peer = await loadPeer(), peer = new Peer(NET_PREFIX + code, peerOpts()); net.peer = peer; net.code = code;
       peer.on('open', id => {
         net.role = 'host'; net.myId = id; net.public = !!isPublic; refreshEnts();
-        netStatus(isPublic ? `HOSTING public room ${code}. Random players will land here.` : `HOSTING room ${code}. Friends type ROOM-${code} on the spawn computer, or enter ${code} on the start screen.`);
+        netStatus(isPublic ? `HOSTING public room ${code}. Random players will land here.` : `HOSTING room ${code}. Friends type ${code} on the Gorilla HQ computer in the Wild Hub and press JOIN.`);
         announce(isPublic ? `Public room ${code} is open!` : `Room ${code} is open!`); finish(true);
       });
       peer.on('connection', c => hostConn(c)); peer.on('call', call => answerCall(call));
@@ -4839,23 +4873,27 @@ renderNetUI();
 // ================= START SCREEN =================
 function showPlayUI(on) {
   $('menu').classList.toggle('hide', on);
+  if (on) hideLoader();
   const desk = on && mode === 'desktop';
   $('hud').style.display = $('cross').style.display = $('menuBtn').style.display = desk ? 'block' : 'none';
   $('touch').style.display = desk && matchMedia('(pointer:coarse)').matches ? 'block' : 'none';
   dHands.forEach(h => h.visible = desk);
 }
 function resumeOrHub() { if (!curMode || curMode.id === 'hub') startInHub(); else if (curMode.id !== 'classic') { const m = curMode; curMode = null; doSwap(m.id); } }
-function openMenu() { if (rec) stopRec(); mode = 'menu'; try { document.exitPointerLock(); } catch {} showPlayUI(false); newRound(); }
-$('deskBtn').addEventListener('click', () => {
-  audio(); mode = 'desktop'; P.set(0, 1, -13.5); vel.set(0, 0, 0); yaw = 0; pitch = -.05; rig.quaternion.identity();
-  showPlayUI(true); newRound(); resumeOrHub();
-  try { const r = cv.requestPointerLock(); r?.catch?.(() => {}); } catch {}
-});
+function openMenu() { window.__pausedAt = mode === 'desktop' ? { P: P.clone(), yaw, pitch } : null; if (rec) stopRec(); mode = 'menu'; try { document.exitPointerLock(); } catch {} showPlayUI(false); newRound(); }
+function deskStart(fromClick) {
+  audio(); const res = window.__pausedAt; window.__pausedAt = null; mode = 'desktop'; rig.quaternion.identity();
+  if (res) { P.copy(res.P); vel.set(0, 0, 0); yaw = res.yaw; pitch = res.pitch; showPlayUI(true); }
+  else { P.set(0, 1, -13.5); vel.set(0, 0, 0); yaw = 0; pitch = -.05; showPlayUI(true); newRound(); resumeOrHub(); }
+  if (fromClick) try { const r = cv.requestPointerLock(); r?.catch?.(() => {}); } catch {}
+}
+$('deskBtn').addEventListener('click', () => deskStart(true));
 let session = null;
-async function startVR() {
+async function startVR(offered) {
   audio();
   try {
-    session = await navigator.xr.requestSession('immersive-vr', { optionalFeatures: ['local-floor', 'bounded-floor'] });
+    if (session) return;
+    session = offered && offered.end ? offered : await navigator.xr.requestSession('immersive-vr', { optionalFeatures: ['local-floor', 'bounded-floor'] });
     await renderer.xr.setSession(session);
     mode = 'vr'; rig.position.set(0, .2, -13.5); rig.quaternion.identity(); vel.set(0, 0, 0); camera.rotation.set(0, 0, 0);
     showPlayUI(true); newRound(); setTimeout(resumeOrHub, 300);
@@ -4864,16 +4902,39 @@ async function startVR() {
     $('vrNote').textContent = 'VR could not start here. Open this page directly in your headset browser (not inside another page), then try again.';
   }
 }
-$('vrBtn').addEventListener('click', startVR);
+$('vrBtn').addEventListener('click', () => startVR());
 $('tutSkip').addEventListener('click', () => { if (tut.on) endTut(true); });
 $('micBtn').addEventListener('click', () => { audio(); setMic(!micOn); });
 renderMicUI();
+// ================= LOADING SCREEN: then straight into the game (VR if you have a headset, on screen if not) =================
+function hideLoader() { const l = $('loader'); if (l && !l.classList.contains('gone')) { l.classList.add('gone'); setTimeout(() => l.remove(), 700); } }
+async function finishLoading(vrOk) {
+  await Promise.race([document.fonts?.ready, new Promise(r => setTimeout(r, 1500))]);
+  await new Promise(r => setTimeout(r, Math.max(0, 1600 - performance.now())));   // let people see the logo for a moment
+  ready = true; syncMenu();
+  const fill = $('ldFill'); if (fill) fill.classList.add('done');
+  if (mode !== 'menu') return;   // already playing (the installed app jumps straight into VR)
+  if (vrOk) {
+    // a headset is here: the browser needs one tap before it can open VR, so make that tap as easy as possible
+    $('ldTip').textContent = 'Headset found! Press the button (or tap anywhere) to jump in.';
+    $('ldVR').hidden = false; $('ldDesk').hidden = false;
+    const go = e => { if (e.target.id === 'ldDesk') return; startVR(); };
+    $('loader').addEventListener('click', go);
+    $('ldDesk').addEventListener('click', e => { e.stopPropagation(); deskStart(true); });
+    try { navigator.xr.offerSession?.('immersive-vr', { optionalFeatures: ['local-floor', 'bounded-floor'] }).then(s => startVR(s)).catch(() => {}); } catch {}
+  } else {
+    $('ldTip').textContent = 'Ready! Click to look around.';
+    setTimeout(() => deskStart(false), 400);
+  }
+}
+addEventListener('pointerdown', () => { try { audio(); ac?.resume?.(); } catch {} }, true);
 const IS_APP = matchMedia('(display-mode: standalone)').matches || matchMedia('(display-mode: fullscreen)').matches || 'getDigitalGoodsService' in window;
 (async () => {
   let ok = false;
   try { ok = !!navigator.xr && await navigator.xr.isSessionSupported('immersive-vr'); } catch {}
   $('vrBtn').disabled = !ok;
   if (ok && IS_APP) startVR();   // installed Quest app: the app icon tap counts as the click
+  finishLoading(ok);
   $('vrNote').textContent = ok ? 'Headset found. Put it on and press Play in VR.' : 'No VR headset found. Open this page in your Quest browser to play in VR, or play on screen now.';
 })();
 
@@ -6393,6 +6454,80 @@ function kcBot(b) {
   return { x: KC.x, z: KC.z, speed: 3.4 };
 }
 
+
+// ================= GORILLA HQ: a hollow stump in the hub with a desk, a chair and the multiplayer computer =================
+const HQ = { x: HUBX - 16, z: HUBZ + 36, buf: '', mode: 'room', msg: 'Type a room code and press JOIN. If nobody is in that room yet, you make it!', focus: false, tex: null };
+function buildHQ() {
+  cur = GR.hub;
+  const X = HQ.x, Z = HQ.z, R = 4.2, H = 5.2, gap = .5;
+  const barkM = new THREE.MeshLambertMaterial({ map: barkTex, color: 0x9a7a5a }), innerM = lam(0xb08a5a, { side: THREE.BackSide }), ringM = lam(0xc8a676);
+  const outer = add(new THREE.CylinderGeometry(R, R * 1.08, H, 28, 1, true, Math.PI / 2 + gap / 2, Math.PI * 2 - gap), barkM, X, H / 2, Z); outer.material.side = THREE.DoubleSide;
+  add(new THREE.CylinderGeometry(R - .5, R - .5, H - .1, 28, 1, true, Math.PI / 2 + gap / 2 + .06, Math.PI * 2 - gap - .12), innerM, X, H / 2, Z);
+  const top = add(new THREE.CylinderGeometry(R, R, .3, 28), new THREE.MeshLambertMaterial({ map: canvasTex(256, 256, (g, w, h) => { g.fillStyle = '#c8a676'; g.fillRect(0, 0, w, h); g.strokeStyle = '#8a6a44'; g.lineWidth = 3; for (let r = 12; r < 128; r += 11) { g.beginPath(); g.arc(128, 128, r, 0, 7); g.stroke(); } }) }), X, H + .15, Z);
+  add(new THREE.BoxGeometry(.6, 1.6, 2.2), barkM, X + R - .2, H - .8, Z);   // over the door
+  for (let i = 0; i < 6; i++) { const a = i / 6 * 6.28 + .3, root = add(new THREE.CylinderGeometry(.25, .5, 2.4, 6), barkM, X + Math.cos(a) * (R + .4), .3, Z + Math.sin(a) * (R + .4)); root.rotation.set(Math.sin(a) * .9, 0, -Math.cos(a) * .9); }
+  cols.push({ ...mkCyl(X, Z, R + .1, 0, H + .3, 'wood'), sub: [mkCyl(X, Z, R - .55, -1, H - .2), mkBox(X + R - .2, 1.25, Z, 1, 1.25, 1)] });
+  put(neon('GORILLA HQ', '#5ff3ff', 3, .6), X + R + .35, H - .2, Z, Math.PI / 2);
+  // a warm lamp, a rug, the desk and the chair
+  add(new THREE.CircleGeometry(1.6, 24), lam(0x8a2a3a), X - .6, .02, Z).rotation.x = -Math.PI / 2;
+  const lamp = add(new THREE.SphereGeometry(.18, 12, 8), new THREE.MeshBasicMaterial({ color: 0xffe2a0 }), X, H - .7, Z); add(new THREE.CylinderGeometry(.01, .01, .5, 4), lam(0x222222), X, H - .35, Z);
+  const desk = lam(0x6b4a30), metal = lam(0x2a2a30);
+  const DX = X - 2.75;   // desk against the back wall, facing the door
+  add(new THREE.BoxGeometry(.75, .06, 1.9), desk, DX, .76, Z); addBox(DX, .76, Z, .375, .03, .95, 'wood');
+  for (const [dx, dz] of [[-.32, -.88], [.32, -.88], [-.32, .88], [.32, .88]]) add(new THREE.BoxGeometry(.06, .76, .06), desk, DX + dx, .38, Z + dz);
+  add(new THREE.BoxGeometry(.3, .02, .7), metal, DX + .15, .8, Z);                       // keyboard
+  for (let i = 0; i < 12; i++) add(new THREE.BoxGeometry(.04, .012, .04), lam(0xdddddd), DX + .08 + (i % 2) * .08, .815, Z - .27 + (i >> 1) * .1);
+  add(new THREE.BoxGeometry(.08, .025, .12), metal, DX + .15, .8, Z + .55);               // mouse
+  add(new THREE.BoxGeometry(.1, .45, .1), metal, DX - .22, 1.0, Z);                        // monitor stand
+  add(new THREE.BoxGeometry(.06, 1.0, 1.75), metal, DX - .26, 1.62, Z);                    // monitor body
+  add(new THREE.BoxGeometry(.4, .5, .25), metal, DX - .1, 1.04, Z + .78);                  // the computer tower
+  const ch = X - 1.75, cz = Z + 1.15, seat = lam(0x2f7bff);                               // chair, pushed to the side so it doesn't block the screen
+  const chair = new THREE.Group(); chair.position.set(ch, 0, cz); chair.rotation.y = -.6; GR.hub.add(chair);
+  at(chair, new THREE.BoxGeometry(.55, .1, .55), seat, 0, .48, 0); at(chair, new THREE.BoxGeometry(.08, .55, .55), seat, .26, .8, 0);
+  at(chair, new THREE.CylinderGeometry(.04, .04, .42, 6), metal, 0, .24, 0); at(chair, new THREE.CylinderGeometry(.3, .3, .04, 10), metal, 0, .03, 0); addBox(ch, .45, cz, .28, .05, .28, 'wood');
+  // the touch screen: keys you can press with your hands (or click)
+  const PS = makePanel(DX - .21, Z, Math.PI / 2, GR.hub);
+  HQ.tex = canvasTex(1024, 300, () => {});
+  at(PS.g, new THREE.PlaneGeometry(1.6, .47), new THREE.MeshBasicMaterial({ map: HQ.tex }), 0, 1.86, .04);
+  const type = ch => { if (HQ.buf.length < 10) HQ.buf += ch; HQ.focus = true; drawHQ(); };
+  const rows = ['1234567890', 'QWERTYUIOP', 'ASDFGHJKL', 'ZXCVBNM'];
+  rows.forEach((r, ri) => [...r].forEach((c, ci) => addButton(PS, -.5625 + ci * .125 + ri * .03, 1.56 - ri * .118, .11, .1, { style: 'key', font: 40, label: c, act: () => type(c) })));
+  const acts = [
+    ['MODE', () => HQ.mode === 'room' ? 'ROOM CODE' : 'BADGE CODE', 'mode', () => { HQ.mode = HQ.mode === 'room' ? 'code' : 'room'; HQ.buf = ''; HQ.msg = HQ.mode === 'room' ? 'Type a room code and press JOIN. If nobody is in that room yet, you make it!' : 'Type a badge or banana code and press ENTER.'; drawHQ(); }],
+    ['GO', () => HQ.mode === 'code' ? 'ENTER' : HQ.buf ? 'JOIN' : 'NEW ROOM', 'act', () => { audio(); if (HQ.mode === 'code') { HQ.msg = redeemCode(HQ.buf); HQ.buf = ''; announce(HQ.msg); } else if (HQ.buf.length >= 2) { HQ.msg = `Joining ${HQ.buf}... (if it's empty, you'll host it)`; joinRoom(HQ.buf, true); } else if (!net.role) { HQ.msg = 'Making a private room...'; hostRoom(); } drawHQ(); }],
+    ['RAND', () => net.busy ? 'LOOKING...' : 'RANDOM', 'opt', () => { audio(); randomRoom(); }],
+    ['LEAVE', () => 'LEAVE', 'key', () => { if (net.role) leaveRoom(); }],
+    ['DEL', () => 'DELETE', 'key', () => { HQ.buf = HQ.buf.slice(0, -1); drawHQ(); }],
+    ['MIC', () => !net.role ? 'VOICE ' + (net.voice ? 'ON' : 'OFF') : net.mic ? (net.micMuted ? 'MIC MUTED' : 'MIC ON') : 'NO MIC', 'mode', () => { audio(); if (net.role && net.mic) setMicMuted(!net.micMuted); else if (net.role) startVoice(); else { net.voice = !net.voice; me.voice = net.voice; save(); renderNetUI(); } }]
+  ];
+  acts.forEach(([, label, style, act], i) => addButton(PS, -.6 + i * .24, 1.07, .225, .11, { style, font: 26, label, act }));
+  screens.push(drawHQ);
+}
+function hqTyping() { return HQ.focus && mode === 'desktop' && lastZone === 'hub' && Math.hypot(P.x - HQ.x, P.z - HQ.z) < 4.5; }
+function drawHQ() {
+  if (!HQ.tex) return; const { g } = HQ.tex.userData;
+  g.fillStyle = '#0d1f2a'; g.fillRect(0, 0, 1024, 300); g.textBaseline = 'alphabetic'; g.textAlign = 'left';
+  g.fillStyle = '#5ff3ff'; g.font = "54px 'Lilita One', sans-serif"; g.fillText('GORILLA HQ COMPUTER', 30, 64);
+  g.fillStyle = '#ffd23f'; g.font = '800 30px Nunito, sans-serif'; g.textAlign = 'right';
+  g.fillText(net.role ? `${net.public ? 'PUBLIC ' : ''}ROOM ${net.code} · ${remotes.size + 1} player${remotes.size ? 's' : ''}` : 'NOT IN A ROOM', 994, 60); g.textAlign = 'left';
+  g.fillStyle = '#1b3444'; g.fillRect(30, 90, 964, 80); g.fillStyle = '#ffffff'; g.font = '800 54px Nunito, monospace';
+  g.fillText((HQ.mode === 'room' ? 'ROOM: ' : 'CODE: ') + HQ.buf + (Math.floor(performance.now() / 500) % 2 ? '_' : ''), 50, 150);
+  g.fillStyle = '#cfe8d8'; g.font = '700 27px Nunito, sans-serif'; wrapText(g, net.status && /room|Room|ROOM|Could|Joining|HOSTING/.test(net.status) ? net.status : HQ.msg, 30, 212, 964, 32);
+  if (HQ.focus && mode === 'desktop') { g.fillStyle = '#7dff6a'; g.font = '800 22px Nunito, sans-serif'; g.fillText('Typing with your keyboard · ENTER to go · ESC to stop', 30, 290); }
+  HQ.tex.needsUpdate = true;
+}
+// on screen: type on your real keyboard while you're at the computer
+addEventListener('keydown', e => {
+  if (mode !== 'desktop' || !HQ.focus || e.target.tagName === 'INPUT') return;
+  if (Math.hypot(P.x - HQ.x, P.z - HQ.z) > 4.5 || lastZone !== 'hub') { HQ.focus = false; drawHQ(); return; }
+  if (e.code === 'Escape') { HQ.focus = false; drawHQ(); return; }
+  if (/^Key[A-Z]$|^Digit[0-9]$/.test(e.code)) { if (HQ.buf.length < 10) HQ.buf += e.code.slice(-1); }
+  else if (e.code === 'Backspace') HQ.buf = HQ.buf.slice(0, -1);
+  else if (e.code === 'Enter') { const go = buttons.find(b => b.label && typeof b.label === 'function' && b.panel.grp === GR.hub && ['JOIN', 'NEW ROOM', 'ENTER'].includes(b.label())); go?.act(go); }
+  else return;
+  for (const k in keys) keys[k] = false; e.preventDefault(); e.stopImmediatePropagation(); drawHQ();
+}, true);
+
 // ================= PORTALS =================
 function previewArt(kind) {
   return (g, w, h) => {
@@ -6419,6 +6554,7 @@ const PORTAL_DEFS = [
   { target: 'banana', title: 'BANANA BLITZ', color: '#ffe14d', style: 'crystal', side: 1, z: 18, desc: 'Bananas rain from the sky! Grab the most in 60 seconds.' },
 ];
 function buildPortals() {
+  buildHQ();
   cur = GR.hub;
   for (const d of PORTAL_DEFS) buildPortal({ ...d, x: HUBX + d.side * 16, z: HUBZ + d.z, ry: d.side < 0 ? Math.PI / 2 : -Math.PI / 2, preview: previewArt(d.target) });
   buildPortal({ target: 'classic', title: 'FREE ROAM', color: '#9fe3a8', style: 'wood', x: HUBX + 13, z: HUBZ + 33, ry: -Math.PI / 2, desc: 'The whole Wild World: 16 areas, no enemies, no timers.', preview: previewArt('free') });
